@@ -9,9 +9,12 @@
 ## 🛠️ Specialized Utilities
 
 - ❄️ **AC Pipe Length Calculator**: Precise calculation of refrigerant piping requirements for HVAC systems.
+- 🚰 **Pipe Sizing Calculator**: Advanced utility for determining optimal pipe diameters based on flow requirements and JIS standards.
+- 📊 **Pipe Flow Diagram**: Interactive visualization of hydraulic flow characteristics and system pressure drops.
 - 💨 **Ventilation Analyzer**: Automated calculation of air exchange rates and ducting requirements.
 - 🌡️ **Outdoor Condition Engine**: Analyzes environmental data to inform building climate control strategies.
-- 📊 **JIS Data Integrator**: Direct integration of Japanese Industrial Standards for accurate structural and mechanical planning.
+- 📉 **Engineering References**: Includes comprehensive `.xlsx` data sets for Fixture Units and Pipe Flow constants for offline verification.
+
 
 ## ✨ Key Features
 

@@ -1,0 +1,2555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HydroCalc v2 — JIS Pipe Sizing System</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Barlow+Condensed:wght@300;400;600;700&family=Barlow:wght@300;400;500&display=swap');
+:root{
+  --bg:#0d1117;--bg2:#161b22;--bg3:#1c2330;--bg4:#21273a;
+  --border:#2a3347;--amber:#f0a500;--amber2:#c47f00;
+  --amber-dim:rgba(240,165,0,0.12);--red:#e05c5c;--green:#4caf7d;--blue:#4d9de0;
+  --text:#c9d1e0;--text-dim:#6b7d99;--text-bright:#e8edf5;
+  --mono:'Space Mono',monospace;--head:'Barlow Condensed',sans-serif;--body:'Barlow',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--body);}
+#app{display:grid;grid-template-rows:48px 1fr 24px;height:100vh;}
+#topbar{background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:0 14px;}
+#main{display:grid;grid-template-columns:255px 1fr 290px;overflow:hidden;}
+.logo{font-family:var(--head);font-weight:700;font-size:20px;color:var(--amber);letter-spacing:2px;margin-right:8px;}
+.logo span{color:var(--text-dim);font-weight:300;}
+.tab-btn{font-family:var(--head);font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;padding:6px 12px;border:none;background:none;color:var(--text-dim);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;}
+.tab-btn.active{color:var(--amber);border-bottom-color:var(--amber);}
+.tab-btn:hover:not(.active){color:var(--text);}
+.topbar-right{margin-left:auto;display:flex;gap:7px;align-items:center;}
+.btn{font-family:var(--head);font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;padding:5px 12px;border:1px solid var(--border);background:var(--bg3);color:var(--text);cursor:pointer;border-radius:3px;transition:all .2s;}
+.btn:hover{border-color:var(--amber);color:var(--amber);}
+.btn.primary{background:var(--amber);color:#000;border-color:var(--amber);}
+.btn.primary:hover{background:var(--amber2);}
+/* SIDEBAR */
+#sidebar{background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.ph{padding:9px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.pt{font-family:var(--head);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--amber);}
+.sc{flex:1;overflow-y:auto;padding:6px;}
+.tn{padding:5px 9px;border-radius:3px;cursor:pointer;display:flex;align-items:center;gap:7px;font-size:12px;border:1px solid transparent;transition:all .15s;margin:1px 0;}
+.tn:hover{background:var(--bg3);}
+.tn.sel{background:var(--amber-dim);border-color:var(--amber);color:var(--amber);}
+.tn.src{color:var(--green);}
+.tn.br{padding-left:20px;}
+.tn.ft{padding-left:34px;font-size:11px;color:var(--text-dim);}
+.nbadge{margin-left:auto;font-family:var(--mono);font-size:9px;background:var(--bg4);padding:1px 5px;border-radius:8px;color:var(--text-dim);}
+.nbadge.ok{background:rgba(76,175,125,0.2);color:var(--green);}
+.nbadge.warn{background:rgba(224,92,92,0.2);color:var(--red);}
+.ss{padding:5px 9px 3px;font-family:var(--head);font-size:9px;letter-spacing:2px;color:var(--text-dim);text-transform:uppercase;border-top:1px solid var(--border);margin-top:4px;}
+/* CENTER */
+#center{display:grid;grid-template-rows:1fr 240px;overflow:hidden;}
+#canvas-area{position:relative;overflow:hidden;background:var(--bg);}
+#canvas-area::before{content:'';position:absolute;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:32px 32px;opacity:0.3;pointer-events:none;}
+#canvas{position:absolute;inset:0;cursor:grab;}
+#canvas svg{width:100%;height:100%;}
+.ctb{position:absolute;top:10px;left:10px;display:flex;gap:5px;z-index:10;}
+.cb{width:30px;height:30px;background:var(--bg2);border:1px solid var(--border);border-radius:3px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-dim);font-size:14px;transition:all .15s;}
+.cb:hover,.cb.active{border-color:var(--amber);color:var(--amber);background:var(--amber-dim);}
+.chint{position:absolute;bottom:10px;left:10px;font-family:var(--mono);font-size:9px;color:var(--text-dim);background:rgba(13,17,23,0.85);padding:3px 9px;border-radius:3px;}
+/* CALC LEDGER */
+#calc-panel{background:var(--bg2);border-top:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+#cs{flex:1;overflow:auto;padding:6px 10px;}
+.ct{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:10px;}
+.ct th{text-align:left;padding:3px 6px;color:var(--amber);font-size:9px;letter-spacing:1px;border-bottom:1px solid var(--border);white-space:nowrap;position:sticky;top:0;background:var(--bg2);z-index:1;}
+.ct td{padding:3px 6px;border-bottom:1px solid rgba(42,51,71,0.4);white-space:nowrap;cursor:pointer;}
+.ct tr:hover td{background:var(--bg3);}
+.ct .sid{color:var(--amber);}
+.ct .val{color:var(--text-bright);text-align:right;}
+.ct .ok{color:var(--green);font-weight:700;}
+.ct .warn{color:var(--red);font-weight:700;}
+/* RIGHT */
+#rp{background:var(--bg2);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+#rs{flex:1;overflow-y:auto;padding:10px;}
+.pg{margin-bottom:14px;}
+.pgt{font-family:var(--head);font-size:10px;letter-spacing:2px;color:var(--amber);text-transform:uppercase;margin-bottom:7px;padding-bottom:3px;border-bottom:1px solid var(--border);}
+.pr{display:flex;align-items:center;gap:7px;margin-bottom:7px;}
+.pl{font-size:10px;color:var(--text-dim);flex:0 0 95px;font-family:var(--mono);}
+.pi{flex:1;background:var(--bg3);border:1px solid var(--border);color:var(--text-bright);font-family:var(--mono);font-size:11px;padding:4px 7px;border-radius:3px;outline:none;width:100%;transition:border-color .15s;}
+.pi:focus{border-color:var(--amber);}
+select.pi{cursor:pointer;}
+.pu{font-family:var(--mono);font-size:9px;color:var(--text-dim);flex-shrink:0;}
+.pd{font-family:var(--mono);font-size:11px;color:var(--amber);background:var(--amber-dim);padding:4px 7px;border-radius:3px;flex:1;text-align:right;}
+.afb{width:100%;padding:6px;background:none;border:1px dashed var(--border);color:var(--text-dim);font-family:var(--head);font-size:11px;letter-spacing:1px;cursor:pointer;border-radius:3px;transition:all .2s;margin-bottom:6px;}
+.afb:hover{border-color:var(--amber);color:var(--amber);background:var(--amber-dim);}
+.fr{display:flex;align-items:center;gap:5px;margin-bottom:5px;font-size:10px;}
+.fr select{flex:1;font-family:var(--mono);font-size:10px;background:var(--bg3);border:1px solid var(--border);color:var(--text-bright);padding:3px 5px;border-radius:3px;}
+.fr input{width:48px;font-family:var(--mono);font-size:10px;background:var(--bg3);border:1px solid var(--border);color:var(--text-bright);padding:3px 5px;border-radius:3px;text-align:right;}
+.db{background:none;border:none;color:var(--red);cursor:pointer;font-size:13px;padding:2px;}
+.db:hover{color:#ff8080;}
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+::-webkit-scrollbar-thumb:hover{background:var(--text-dim);}
+/* MODAL */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:1000;display:none;align-items:center;justify-content:center;}
+.mo.open{display:flex;}
+.md{background:var(--bg2);border:1px solid var(--border);border-radius:5px;width:500px;max-height:82vh;overflow-y:auto;padding:18px;}
+.mt{font-family:var(--head);font-size:17px;font-weight:700;color:var(--amber);margin-bottom:14px;letter-spacing:1px;}
+.mg{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.mf{grid-column:1/-1;}
+.ml{font-size:10px;color:var(--text-dim);margin-bottom:3px;font-family:var(--mono);}
+.ma{margin-top:14px;display:flex;gap:7px;justify-content:flex-end;}
+/* FULL SCREEN VIEWS */
+.fsv{display:none;position:fixed;left:0;right:0;bottom:24px;background:var(--bg);z-index:5;overflow-y:auto;}
+.fsv.open{display:block;}
+.fsvinner{padding:14px;max-width:1100px;margin:auto;}
+/* Reference table styles */
+.ref-table{border-collapse:collapse;font-family:var(--mono);font-size:10px;margin-bottom:8px;white-space:nowrap;}
+.ref-table th{background:var(--bg3);border:1px solid var(--border);padding:4px 8px;text-align:center;
+              color:var(--amber);font-size:9px;line-height:1.4;font-weight:600;}
+.ref-table td{border:1px solid var(--border);padding:3px 8px;text-align:right;color:var(--text);}
+.ref-table td:first-child{text-align:center;font-weight:700;color:var(--amber);
+                           background:var(--bg3);min-width:48px;}
+.ref-table tr:hover td{background:var(--bg4);}
+.ref-table td.null-val{color:var(--text-dim);text-align:center;}
+.ref-section{background:var(--bg2);border:1px solid var(--border);border-radius:4px;
+             margin-bottom:10px;overflow:hidden;}
+.ref-sec-hdr{padding:9px 14px;background:var(--bg3);border-bottom:1px solid var(--border);
+             display:flex;align-items:center;justify-content:space-between;cursor:pointer;
+             user-select:none;}
+.ref-sec-hdr:hover{background:var(--bg4);}
+.ref-sec-title{font-family:var(--head);font-size:13px;font-weight:700;
+               color:var(--text-bright);letter-spacing:0.5px;}
+.ref-sec-sub{font-family:var(--mono);font-size:10px;color:var(--text-dim);}
+.ref-sec-body{padding:12px 14px;display:none;}
+.ref-sec-body.open{display:block;}
+.ref-inner-grid{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:start;}
+.ref-scroll{overflow-x:auto;}
+.ref-label{font-size:10px;font-weight:700;color:var(--amber);font-family:var(--mono);
+           letter-spacing:0.5px;margin:0 0 5px;}
+.notice{padding:10px 12px;background:var(--amber-dim);border:1px solid var(--amber);border-radius:3px;font-size:11px;color:var(--text);margin-bottom:12px;line-height:1.5;}
+/* lib cards */
+.lc{background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:9px;cursor:pointer;transition:all .15s;}
+.lc:hover{border-color:var(--amber);background:var(--amber-dim);}
+.lcn{font-family:var(--head);font-size:13px;font-weight:600;color:var(--text-bright);}
+.lcu{font-family:var(--mono);font-size:10px;color:var(--amber);margin-top:2px;}
+.lcm{font-size:10px;color:var(--text-dim);margin-top:3px;}
+/* tooltip */
+.tip{position:absolute;background:var(--bg4);border:1px solid var(--border);border-radius:3px;padding:7px 10px;font-family:var(--mono);font-size:10px;pointer-events:none;z-index:50;display:none;}
+.tip.vis{display:block;}
+.tipn{color:var(--amber);font-weight:700;margin-bottom:3px;}
+.tipr{color:var(--text-dim);}
+.tipr span{color:var(--text-bright);}
+/* statusbar */
+#sb{background:var(--bg2);border-top:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:0 12px;font-family:var(--mono);font-size:9px;color:var(--text-dim);}
+.sdot{width:5px;height:5px;border-radius:50%;background:var(--green);}
+.sdot.w{background:var(--red);}
+.ctx-item{padding:5px 14px;font-family:var(--head);font-size:12px;font-weight:600;letter-spacing:1px;cursor:pointer;color:var(--text);}
+.ctx-item:hover{background:var(--bg3);}
+.ctx-del{color:var(--red);}
+.ctx-del:hover{background:rgba(224,92,92,0.15);}
+.pipe-row{font-size:10px;padding:3px 8px 3px 16px;border-left:2px solid transparent;}
+.pipe-row:hover{background:rgba(77,157,224,0.1);}
+.pipe-row.sel{background:rgba(255,255,255,0.08);border-left-color:var(--amber);}
+.add-to-net-btn{background:var(--amber-dim);border:1px solid var(--amber);color:var(--amber);border-radius:3px;padding:2px 8px;cursor:pointer;font-size:14px;font-weight:700;flex-shrink:0;transition:all .1s;}
+.add-to-net-btn:hover{background:var(--amber);color:var(--bg);}
+.mode-btn{font-family:var(--head);font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:4px 10px;border:none;background:none;color:var(--text-dim);cursor:pointer;transition:all .15s;}
+.mode-btn.active{background:var(--amber);color:#000;}
+.mode-btn:hover:not(.active){color:var(--amber);}
+.qty-btn{font-family:var(--mono);font-size:13px;font-weight:700;width:22px;height:22px;border:1px solid var(--border);background:var(--bg3);color:var(--text);cursor:pointer;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;transition:all .1s;padding:0;}
+.qty-btn:hover{border-color:var(--amber);color:var(--amber);}
+/* lib-row */
+.lib-row{cursor:pointer;transition:background .1s;}
+.lib-row td{padding:5px 8px;border-bottom:1px solid rgba(42,51,71,0.4);}
+.lib-row:hover td{background:var(--bg3);}
+/* graph-derived badge */
+.graph-badge{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:9px;background:rgba(77,157,224,0.15);border:1px solid var(--blue);color:var(--blue);padding:1px 6px;border-radius:10px;margin-left:6px;}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+<div id="app">
+<!-- TOPBAR -->
+<div id="topbar">
+  <div class="logo">HYDRO<span>CALC</span> <span style="font-size:11px;color:var(--text-dim);font-weight:400;letter-spacing:0">v2</span></div>
+  <button class="tab-btn active" onclick="switchView('network')">⬡ Network</button>
+  <button class="tab-btn" onclick="switchView('reference')">⊟ Reference Materials</button>
+  <button class="tab-btn" onclick="switchView('library')">⊞ Fixture Library</button>
+  <button class="tab-btn" onclick="switchView('materials')">◈ Pipe Materials</button>
+  <div id="pump-ind"></div>
+  <div style="display:flex;align-items:center;gap:0;background:var(--bg3);border:1px solid var(--border);border-radius:3px;overflow:hidden;margin-left:4px" title="Project mode — determines which FU column from 表2-2 is used">
+    <button id="mode-pub" class="mode-btn active" onclick="setProjectMode('public')">公共 Public</button>
+    <button id="mode-prv" class="mode-btn" onclick="setProjectMode('private')">私室 Private</button>
+  </div>
+  <div class="topbar-right">
+    <button class="btn" onclick="addNodePrompt()">＋ Add Node</button>
+    <button class="btn primary" onclick="autoSizeAllEdges();render()" title="Re-run chart lookup on all segments">⚡ Auto-Size All</button>
+    <button class="btn" onclick="saveProject()">⬇ Save JSON</button>
+    <button class="btn" onclick="exportCSV()">⬆ Export CSV</button>
+    <button class="btn" onclick="loadFile()">📂 Load</button>
+    <input type="file" id="file-input" accept=".json" style="display:none" onchange="loadProject(event)">
+  </div>
+</div>
+
+<div id="main">
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div class="ph"><span class="pt">System Tree</span><button class="btn" style="font-size:9px;padding:2px 7px" onclick="addNodePrompt()">＋</button></div>
+  <div class="sc" id="tree-cont"></div>
+</div>
+<!-- CENTER -->
+<div id="center">
+  <div id="canvas-area">
+    <div class="ctb">
+      <div class="cb active" title="Select" onclick="setTool('select')">↖</div>
+      <div class="cb" title="Connect" onclick="setTool('connect')">⌁</div>
+      <div class="cb" title="Zoom In" onclick="zoom(1.2)">＋</div>
+      <div class="cb" title="Zoom Out" onclick="zoom(0.8)">－</div>
+      <div class="cb" title="Fit" onclick="fitView()">⊡</div>
+      <div style="width:1px;height:20px;background:var(--border);margin:0 2px"></div>
+      <div class="cb" title="Quick-add Junction node at canvas centre" onclick="quickAddBranch()" style="font-size:12px;font-weight:700;letter-spacing:-1px">◆＋</div>
+    </div>
+    <div id="canvas"><svg id="svgc" xmlns="http://www.w3.org/2000/svg" ondragover="canvasDragOver(event)" ondrop="canvasDrop(event)">
+      <defs><marker id="arr" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#f0a500" opacity="0.5"/></marker></defs>
+      <g id="world"><g id="edges"></g><g id="nodes"></g></g>
+    </svg></div>
+    <div class="chint">Select: Click · Move: Drag · Connect ⌁: Drag node→node or node→pipe (splits pipe) · Double-click canvas: Quick-add Junction</div>
+    <div class="tip" id="tip"></div>
+  </div>
+  <div id="calc-panel">
+    <div class="ph"><span class="pt">Calculation Ledger</span><span style="font-family:var(--mono);font-size:9px;color:var(--text-dim)">Pipe diameter from JIS chart lookup · Equiv. lengths from 表7-4~7-9</span></div>
+    <div id="cs"><table class="ct" id="ct">
+      <thead><tr>
+        <th style="text-align:right">#</th><th>From → To</th><th>Mat.</th><th style="text-align:right">Ø</th><th style="text-align:right">L(m)</th><th style="text-align:right">Fittings(m)</th><th style="text-align:right">L tot</th><th style="text-align:right">ΔZ(m)</th><th style="text-align:right">Units</th><th style="text-align:right">Q(L/m)</th><th style="text-align:right">R_allow</th><th style="text-align:right">R_chart</th><th style="text-align:right">v(m/s)</th><th style="text-align:right">Rec Ø</th><th style="text-align:center">Status</th>
+      </tr></thead>
+      <tbody id="cb2"></tbody>
+    </table></div>
+  </div>
+</div>
+<!-- RIGHT PANEL -->
+<div id="rp">
+  <div class="ph"><span class="pt">Properties</span><span id="sel-lbl" style="font-family:var(--mono);font-size:9px;color:var(--text-dim)">Nothing selected</span></div>
+  <div id="rs"><div id="props-content"><div style="color:var(--text-dim);font-size:11px;padding:16px;text-align:center">Click a node or segment to edit properties</div></div></div>
+</div>
+</div>
+
+<!-- STATUSBAR -->
+<div id="sb"><div class="sdot" id="sdot"></div><span id="st">0/0 segments OK</span><span>|</span><span id="st2">0 nodes</span><span>|</span><span id="mode-badge" style="color:var(--amber);font-weight:700">公共 Public</span><span style="margin-left:auto;font-size:8px">Graph lookup: HW Q=4.87·C·d²·⁶³·i⁰·⁵⁴×10³ | Equiv. lengths: JIS 表7-4~7-9 | <span id="ref-loaded-badge" style="color:var(--red)">⚠ No pipe ref loaded</span></span></div>
+</div>
+
+<!-- FULL SCREEN VIEWS -->
+<!-- REFERENCE MATERIALS -->
+<div class="fsv" id="view-reference">
+<div class="fsvinner">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <div style="font-family:var(--head);font-size:22px;font-weight:700;color:var(--amber);letter-spacing:1px">Reference Materials</div>
+    <span style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">JIS 給排水衛生設備 — pipe data loaded from external reference file</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+    <div class="notice" style="flex:1;margin-bottom:0">Pipe reference data is loaded from an external pipe chart reference file. This keeps the calculator app light and the reference data independently editable. Load the file once per session — all sizing calculations will use it automatically.</div>
+    <label id="ref-load-btn" style="cursor:pointer;flex-shrink:0">
+      <span class="btn primary" style="display:inline-flex;align-items:center;gap:6px;font-size:11px;padding:7px 14px">
+        📂 Load Pipe Reference
+      </span>
+      <input type="file" accept=".xlsx" style="display:none" onchange="loadPipeRefXlsx(event)">
+    </label>
+  </div>
+  <div id="ref-status-bar" style="margin-bottom:10px"></div>
+  <div id="ref-content"></div>
+</div>
+</div>
+<!-- LIBRARY -->
+<div class="fsv" id="view-library">
+<div class="fsvinner">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <div style="font-family:var(--head);font-size:20px;font-weight:700;color:var(--amber)">Fixture Library</div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <label id="lib-import-btn" style="cursor:pointer">
+        <span class="btn primary" style="display:inline-block">📂 Import Fixture Reference</span>
+        <input type="file" accept=".xlsx" style="display:none" onchange="loadFixtureXlsx(event)">
+      </label>
+      <button class="btn" onclick="addFixturePrompt()">＋ Add Custom</button>
+    </div>
+  </div>
+  <div id="lib-status-bar" style="margin-bottom:8px"></div>
+  <div class="notice">Import your <b>Fixture Reference</b> file to populate this library. Both Public (公共) and Private (私室) FU values are shown; the active column is set by the <b>Public/Private</b> toggle in the topbar. Toggle <b>給湯栓併用</b> per fixture node in Properties to apply the ×¾ hot-water rule.</div>
+  <div id="lib-grid"></div>
+</div>
+</div>
+<!-- MATERIALS -->
+<div class="fsv" id="view-materials">
+<div class="fsvinner">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <div style="font-family:var(--head);font-size:20px;font-weight:700;color:var(--amber)">Pipe Material Library</div>
+    <button class="btn primary" onclick="addMatPrompt()">＋ Add Material</button>
+  </div>
+  <div class="notice">Materials map to JIS flow charts (図7-2~7-8). The chart key determines which digitized pipe-line dataset and equivalent length table are used for sizing.</div>
+  <div id="mat-grid"></div>
+</div>
+</div>
+
+<!-- CONTEXT MENU -->
+<div id="ctx-menu" style="display:none;position:fixed;z-index:500;background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:4px 0;min-width:160px;box-shadow:0 6px 20px rgba(0,0,0,0.5)">
+  <div id="ctx-lbl" style="padding:5px 12px;font-family:var(--mono);font-size:9px;color:var(--text-dim);border-bottom:1px solid var(--border);margin-bottom:3px"></div>
+  <div class="ctx-item" onclick="ctxSelect()">✓ Select</div>
+  <div class="ctx-item ctx-del" id="ctx-merge" style="display:none" onclick="ctxMerge()">⌀ Remove Junction</div>
+  <div class="ctx-item ctx-del" onclick="ctxDelete()">🗑 Delete</div>
+</div>
+
+<!-- ADD NODE MODAL -->
+<div class="mo" id="m-add">
+<div class="md">
+  <div class="mt">Add System Node</div>
+  <div class="mg">
+    <div><div class="ml">Node Type</div><select class="pi" id="mn-type" onchange="onMTChange()">
+      <option value="source">Water Source (main / tank)</option>
+      <option value="branch">Branch / Junction</option>
+      <option value="fixture">Fixture Endpoint</option>
+    </select></div>
+    <div><div class="ml">Label</div><input class="pi" id="mn-lbl" placeholder="e.g. WC-01, Branch A"></div>
+    <div><div class="ml">Elevation Z (m, rel. to source=0)</div><input class="pi" type="number" id="mn-z" value="0" step="0.1"></div>
+    <div id="mn-pres-w"><div class="ml">Supply Pressure (kPa)</div><input class="pi" type="number" id="mn-pres" value="300" step="10"></div>
+    <div id="mn-pump-w" class="mf"><div class="ml">Pump</div>
+      <label style="display:flex;align-items:center;gap:7px;cursor:pointer;font-size:11px"><input type="checkbox" id="mn-pump"> Pump present — specify added head (kPa)</label>
+      <input class="pi" type="number" id="mn-phead" value="0" step="10" style="margin-top:5px">
+    </div>
+    <div id="mn-fix-w" class="mf" style="display:none"><div class="ml">Fixture Type</div><select class="pi" id="mn-ftype"></select>
+      <div class="ml" style="margin-top:7px">Quantity</div><input class="pi" type="number" id="mn-fqty" value="1" min="1">
+    </div>
+  </div>
+  <div class="ma"><button class="btn" onclick="closeModal('m-add')">Cancel</button><button class="btn primary" onclick="confirmAddNode()">Add Node</button></div>
+</div></div>
+
+<!-- FIXTURE MODAL -->
+<div class="mo" id="m-fix">
+<div class="md">
+  <div class="mt" id="mfix-title">Add Fixture Type</div>
+  <div class="mg">
+    <div class="mf"><div class="ml">Name</div><input class="pi" id="mf-name"></div>
+    <div><div class="ml">FU Public 公共 (器具給水負荷単位)</div><input class="pi" type="number" id="mf-units" value="2" step="0.5" min="0.5"></div>
+    <div><div class="ml">FU Private 私室 (leave blank = same as public)</div><input class="pi" type="number" id="mf-units-prv" placeholder="same as public" step="0.5" min="0.5"></div>
+    <div><div class="ml">Min. Pressure (kPa)</div><input class="pi" type="number" id="mf-pres" value="30" step="5"></div>
+    <div><div class="ml">Conn. Dia (mm)</div><input class="pi" type="number" id="mf-conn" value="13"></div>
+    <div><div class="ml">Flow Rate (L/min)</div><input class="pi" type="number" id="mf-flow" value="10" step="1"></div>
+    <div class="mf"><div class="ml">Notes</div><input class="pi" id="mf-notes" placeholder="Optional"></div>
+  </div>
+  <div class="ma"><button class="btn" onclick="closeModal('m-fix')">Cancel</button><button class="btn primary" onclick="confirmFixture()">Save</button></div>
+</div></div>
+
+<!-- MATERIAL MODAL -->
+<div class="mo" id="m-mat">
+<div class="md">
+  <div class="mt" id="mmat-title">Add Pipe Material</div>
+  <div class="mg">
+    <div class="mf"><div class="ml">Name</div><input class="pi" id="mm-name"></div>
+    <div><div class="ml">JIS Chart Key</div><select class="pi" id="mm-chart">
+      <option value="sgpw">sgpw — SGP VL-lined C=130 (図7-2)</option>
+      <option value="vpvc">vpvc — Hard PVC C=130 (図7-3)</option>
+      <option value="copper">copper — Copper C=130 (図7-4)</option>
+      <option value="sgp">sgp — Steel SGP C=100 (図7-5)</option>
+      <option value="sus">sus — Stainless C=140 (図7-6)</option>
+      <option value="hsgpw">hsgpw — Heat-resist VL C=130 (図7-7)</option>
+      <option value="poly">poly — Polyethylene C=215 (図7-8)</option>
+      <option value="custom">custom — Manual C value</option>
+    </select></div>
+    <div><div class="ml">Color (hex)</div><input class="pi" id="mm-color" value="#4d9de0"></div>
+    <div><div class="ml">Custom C (if custom chart)</div><input class="pi" type="number" id="mm-cval" value="130"></div>
+    <div class="mf"><div class="ml">Available Diameters mm (comma-sep, for custom)</div><input class="pi" id="mm-sizes" value="15,20,25,32,40,50,65,80,100"></div>
+  </div>
+  <div class="ma"><button class="btn" onclick="closeModal('m-mat')">Cancel</button><button class="btn primary" onclick="confirmMat()">Save</button></div>
+</div></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════════════════
+   HydroCalc — JIS Water Supply Pipe Sizing Calculator
+   ═══════════════════════════════════════════════════════════════════════════════
+
+   HOW TO NAVIGATE THIS FILE
+   ─────────────────────────
+   Each section is marked with a large banner comment and a number.
+   Use Ctrl+F to jump:  "§1"  "§2"  "§3" … "§9"
+
+   §1  PIPE CHARTS          PIPES object — populated at runtime from xlsx reference file
+   §2  FIXTURE LIBRARY      DEF_FIXTURES — 表2-2 fixture demand data
+   §3  PIPE MATERIALS        DEF_MATERIALS — material presets
+   §4  APP STATE             S — the live data model; uid/addNode/addEdge helpers
+   §5  HYDRAULICS            Pure math: HW formula, velocity, fitting equiv-lengths
+   §6  GRAPH ENGINE          BFS traversal, demand summation, segment calculation
+   §7  AUTO-SIZER            Iterative diameter selection, pressure propagation
+   §8  RENDERING             render(), tree, canvas SVG, ledger table, props panel
+   §9  UI INTERACTIONS       Selection, drag, connect-tool, context menu, modals
+  §10  FILE I/O              Save / Load JSON, Export CSV
+  §11  INIT                  Demo network, app startup
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+
+
+
+// 図7-1 給水負荷単位線図 — [demand units, design flow Q in L/min]
+const FLOW_VALVE = [   // Curve ① — flush-valve fixtures dominant
+  [ 10,  30], [ 15,  40], [ 20,  52], [ 30,  70], [ 40,  88], [ 50, 105],
+  [ 60, 121], [ 70, 136], [ 80, 150], [100, 178], [120, 204], [150, 240],
+  [200, 295], [250, 345], [300, 392], [400, 480], [500, 562],
+];
+const FLOW_TANK = [    // Curve ② — flush-tank fixtures dominant
+  [ 10,  22], [ 15,  28], [ 20,  36], [ 30,  48], [ 40,  60], [ 50,  70],
+  [ 60,  80], [ 70,  89], [ 80,  98], [100, 114], [120, 130], [150, 152],
+  [200, 187], [250, 217], [300, 245], [400, 298], [500, 347],
+];
+
+
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   §1  PIPE CHARTS  — runtime-loaded from external pipe chart reference xlsx
+   ──────────────────────────────────────────────────────────────────────────────
+   PIPES is populated by loadPipeRefXlsx(). Same shape as original embedded data.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+let PIPES = {};   // empty until reference file is loaded
+
+const FITTING_NAMES = {
+  elbow90:    '90° Elbow',
+  elbow45:    '45° Elbow',
+  bend90:     '90° Bend',
+  tee_branch: 'Tee (branch)',
+  tee_run:    'Tee (run)',
+  gate:       'Gate Valve',
+  globe:      'Globe Valve',
+  angle:      'Angle Valve',
+  check_sw:   'Check Valve (swing)',
+  check_imp:  'Check Valve (absorb)',
+  strainer:   'Y Strainer',
+  socket:     'Socket',
+};
+
+// Fitting key mapping: xlsx column header → internal fittingKey
+const EQ_COL_MAP = {
+  'elbow_90':               'elbow90',  'elbow_90°':          'elbow90',
+  'elbow90':                'elbow90',  'elbow_45':           'elbow45',
+  'elbow_45°':              'elbow45',  'elbow45':            'elbow45',
+  'bend_90':                'bend90',   'bend_90°':           'bend90',
+  'tee_branch':             'tee_branch','tee_branch_90deg':  'tee_branch',
+  'tee_straight':           'tee_run',  'tee_straight_90deg': 'tee_run',
+  'tee_run':                'tee_run',  'tee_reducer_socket': 'tee_branch',
+  'tee_and_reducer_socket': 'tee_branch',
+  'gate_valve':             'gate',     'gate_valve*1':       'gate',
+  'globe_valve':            'globe',    'globe_valve*2':      'globe',
+  'angle_valve':            'angle',    'angle+check_swing':  'angle',
+  'angle_valve_and_check_swing': 'angle',
+  'check_valve_swing':      'check_sw', 'check_swing':        'check_sw',
+  'check_valve_shock_absorb':'check_imp','check_shock':       'check_imp',
+  'y_strainer':             'strainer', 'socket':             'socket',
+};
+
+const PIPE_SHEET_ORDER = ['sgpw','vpvc','copper','sgp','sus','hsgpw','poly'];
+const PIPE_META = {
+  sgpw:   { label:'硬質塩化ビニルライニング鋼管',       figNo:'図7-2', C:130, suffix:'A'  },
+  vpvc:   { label:'硬質ポリ塩化ビニル管',               figNo:'図7-3', C:130, suffix:''   },
+  copper: { label:'銅管',                                figNo:'図7-4', C:130, suffix:''   },
+  sgp:    { label:'鋼管(SGP)',                            figNo:'図7-5', C:100, suffix:'A'  },
+  sus:    { label:'ステンレス鋼管',                      figNo:'図7-6', C:140, suffix:'Su' },
+  hsgpw:  { label:'耐熱性硬質塩化ビニルライニング鋼管',  figNo:'図7-7', C:130, suffix:'A'  },
+  poly:   { label:'ポリエチレン管',                      figNo:'図7-8', C:215, suffix:''   },
+};
+
+function parsePipeRefWorkbook(wb) {
+  const result = {};
+  for (const key of PIPE_SHEET_ORDER) {
+    const ws = wb.Sheets[key]; if (!ws) continue;
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
+    const meta = PIPE_META[key];
+
+    // Section A: pipe sizes
+    let sizeHdrIdx = -1;
+    for (let i = 0; i < rows.length; i++) {
+      if (rows[i] && rows[i][0] && String(rows[i][0]).startsWith('A  PIPE')) { sizeHdrIdx = i + 1; break; }
+    }
+    const sizes = [];
+    if (sizeHdrIdx >= 0) {
+      for (let i = sizeHdrIdx + 1; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r || r[0] == null || /^[BC] /.test(String(r[0])) || String(r[0]).startsWith('Interp')) break;
+        const dnRaw = String(r[0]).replace(/ *(A|Su)$/, '').trim();
+        const dn = isNaN(dnRaw) ? dnRaw : Number(dnRaw);
+        const id_mm = Number(r[1]);
+        if (dn !== null && !isNaN(id_mm) && id_mm > 0) {
+          const entry = { A: dn, id: id_mm };
+          if (r[2] !== null && r[2] !== '—') { entry.x1 = Number(r[2]); entry.y1 = Number(r[3]); entry.x2 = Number(r[4]); entry.y2 = Number(r[5]); }
+          sizes.push(entry);
+        }
+      }
+    }
+
+    // Section C: equivalent lengths
+    let eqLen = null, eqHdrIdx = -1;
+    for (let i = 0; i < rows.length; i++) {
+      if (rows[i] && rows[i][0] && String(rows[i][0]).startsWith('C  EQUIV')) { eqHdrIdx = i + 1; break; }
+    }
+    if (eqHdrIdx >= 0) {
+      const colRow = rows[eqHdrIdx]; if (colRow) {
+        const rawCols = [];
+        for (let c = 0; c < colRow.length; c++) {
+          if (colRow[c] != null) rawCols.push({ idx: c, name: String(colRow[c]) });
+        }
+        if (rawCols.length >= 2) {
+          const colNames = rawCols.map(c => c.name), colIdxs = rawCols.map(c => c.idx);
+          const fittingKeys = colNames.slice(1).map(c => EQ_COL_MAP[c.toLowerCase().replace(/\s+/g,'_')] || null);
+          const eqRows = [];
+          for (let i = eqHdrIdx + 1; i < rows.length; i++) {
+            const r = rows[i];
+            if (!r || r[colIdxs[0]] == null || isNaN(Number(r[colIdxs[0]]))) break;
+            const rowData = [Number(r[colIdxs[0]])];
+            for (let c = 1; c < rawCols.length; c++) {
+              if (fittingKeys[c-1] === null) continue;
+              const v = r[colIdxs[c]];
+              const numV = (v === null || v === '—' || v === '') ? null : parseFloat(String(v).replace(/\*/g,''));
+              rowData.push(isNaN(numV) ? null : numV);
+            }
+            eqRows.push(rowData);
+          }
+          const dispCols = ['呼び径', ...fittingKeys.filter(k => k !== null).map(k => FITTING_NAMES[k] || k)];
+          eqLen = { title: meta.figNo + ' 局部抵抗の相当長 [m]', cols: dispCols, rows: eqRows, fittingKeys: fittingKeys.filter(k => k !== null) };
+        }
+      }
+    }
+    if (sizes.length > 0) result[key] = { ...meta, sizes, eqLen };
+  }
+  return Object.keys(result).length > 0 ? result : null;
+}
+
+let _refLoadedFilename = null;
+
+function applyPipeRef(pipesObj, filename) {
+  Object.keys(PIPES).forEach(k => delete PIPES[k]);
+  Object.assign(PIPES, pipesObj);
+  _refLoadedFilename = filename;
+  setRefStatusLoaded(filename);
+  const badge = document.getElementById('ref-loaded-badge');
+  if (badge) { badge.textContent = '✓ ' + filename + ' — ' + Object.keys(PIPES).length + ' pipe types'; badge.style.color = 'var(--green)'; }
+  const mmChart = document.getElementById('mm-chart');
+  if (mmChart) rebuildChartKeySelect(mmChart);
+  autoSizeAllEdges();
+  render();
+  if (document.getElementById('view-reference').classList.contains('open')) renderReference();
+}
+
+function rebuildChartKeySelect(sel) {
+  if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = Object.entries(PIPES).map(([k,p]) =>
+    `<option value="${k}">${k} — ${p.label} C=${p.C} (${p.figNo})</option>`
+  ).join('') + '<option value="custom">custom — Manual C value</option>';
+  if (cur) sel.value = cur;
+}
+
+function loadPipeRefXlsx(evt) {
+  const file = evt.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+      const pipes = parsePipeRefWorkbook(wb);
+      if (!pipes) { alert('Could not parse pipe reference data. Check that you are loading the correct pipe chart reference file.'); return; }
+      applyPipeRef(pipes, file.name);
+    } catch (err) { alert('Error reading file: ' + err.message); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function setRefStatusLoaded(filename) {
+  const el = document.getElementById('ref-status-bar'); if (!el) return;
+  el.innerHTML = `<span style="display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;
+    background:rgba(76,175,125,0.1);border:1px solid rgba(76,175,125,0.4);border-radius:3px;padding:4px 10px;color:var(--green)">
+    ✓ <b>${filename}</b> — ${Object.keys(PIPES).length} pipe types loaded (${Object.keys(PIPES).join(', ')})
+    <label style="cursor:pointer;margin-left:8px">
+      <span class="btn" style="font-size:9px;padding:1px 8px">↺ Re-load</span>
+      <input type="file" accept=".xlsx" style="display:none" onchange="loadPipeRefXlsx(event)">
+    </label></span>`;
+}
+
+function setRefStatusEmpty() {
+  const el = document.getElementById('ref-status-bar'); if (!el) return;
+  el.innerHTML = `<span style="display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;
+    background:rgba(240,165,0,0.08);border:1px solid rgba(240,165,0,0.3);border-radius:3px;padding:4px 10px;color:var(--amber)">
+    ⚠ No pipe reference loaded — use the button above to load a pipe chart reference file</span>`;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   §2  FIXTURE LIBRARY  — loaded from external xlsx at startup
+   ─────────────────────────────────────────────────────────────────────────────
+   Source: Fixture reference file (表2-2 各種衛生器具・水栓の特徴)
+   The app reads the xlsx via SheetJS and maps each row into S.fixtures[id].
+
+   Expected xlsx columns (row 1 = header, row 2+ = data):
+     Col A: id           — unique machine key  (e.g. "wc_valve")
+     Col B: Fixture name — 器具名
+     Col C: Spec         — 水栓・仕様
+     Col D: Max Flow     — 瞬時最大流量 [L/min]  → stored as .flow
+     Col E: Min Pres.    — 最小必要圧力 [kPa]    → stored as .minPressure
+     Col F: FU Public    — 器具給水負荷単位 (公共) → stored as .units
+     Col G: FU Private   — 器具給水負荷単位 (私室) → stored as .unitsPrivate
+     Col H: Conn Dia     — 接続管口径 [mm]        → stored as .connDia
+     Col I: Flush Type   — "valve" | "tank" | "none" → stored as .flush
+     Col J: Notes        — 備考
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+// Fixture data lives in S.fixtures, populated by loadFixturesFromXlsx() at init.
+// Fixture data lives entirely in S.fixtures, populated by loadFixtureXlsx().
+// No hardcoded fallback — the app starts empty and requires the xlsx import.
+
+// ── xlsx fixture loader (uses SheetJS) ────────────────────────────────────────
+
+function parseFixturesFromWorkbook(wb) {
+  // Accept both Japanese sheet name and generic first sheet
+  const ws = wb.Sheets['表2-2 Fixtures'] || wb.Sheets[wb.SheetNames[0]];
+  if (!ws) return null;
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
+  const fixtures = {};
+  let loaded = 0;
+  for (let i = 1; i < rows.length; i++) {        // skip header row
+    const r = rows[i];
+    const id = r[0] ? String(r[0]).trim() : null;
+    if (!id || id.startsWith('注') || id === '') continue;
+    const name = [r[1], r[2]].filter(Boolean).join(' — ');
+    fixtures[id] = {
+      id,
+      name,
+      flow:         Number(r[3])  || 10,
+      minPressure:  Number(r[4])  || 30,
+      units:        Number(r[5])  || 1,
+      unitsPrivate: r[6] != null ? Number(r[6]) : undefined,
+      connDia:      Number(r[7])  || 13,
+      flush:        r[8] ? String(r[8]).trim() : 'none',
+      notes:        r[9] ? String(r[9]).trim() : '',
+    };
+    loaded++;
+  }
+  return loaded > 0 ? fixtures : null;
+}
+
+// Tracks the name of the last loaded fixture xlsx for display
+let _libLoadedFilename = null;
+
+function applyFixtures(fixturesObj, source) {
+  S.fixtures = fixturesObj;
+  _libLoadedFilename = source;
+  renderLibrary();
+  // Re-populate fixture dropdowns in open modals
+  const ftSel = document.getElementById('mn-ftype');
+  if (ftSel) ftSel.innerHTML = Object.values(S.fixtures)
+    .map(f => `<option value="${f.id}">${f.name}</option>`).join('');
+  setLibStatusLoaded(source);
+  autoSizeAllEdges();
+  render();
+}
+
+// Called when user picks a file via the library import button
+function loadFixtureXlsx(evt) {
+  const file = evt.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const wb   = XLSX.read(data, { type: 'array' });
+      const fix  = parseFixturesFromWorkbook(wb);
+      if (!fix) { alert('Could not parse fixture data. Check column layout (ID, Name, Spec, Q, P, FU-pub, FU-prv, Ø, Flush, Notes).'); return; }
+      applyFixtures(fix, file.name);
+    } catch (err) {
+      alert('Error reading xlsx: ' + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ── Library status bar (inside Fixture Library tab) ──────────────────────────
+
+function setLibStatusLoaded(filename) {
+  const el = document.getElementById('lib-status-bar');
+  if (!el) return;
+  el.innerHTML = `<span style="display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;
+    background:rgba(76,175,125,0.1);border:1px solid rgba(76,175,125,0.4);border-radius:3px;padding:4px 10px;color:var(--green)">
+    ✓ <b>${filename}</b> — ${Object.keys(S.fixtures).length} fixtures loaded
+    <label style="cursor:pointer;margin-left:8px">
+      <span class="btn" style="font-size:9px;padding:1px 8px">↺ Re-import</span>
+      <input type="file" accept=".xlsx" style="display:none" onchange="loadFixtureXlsx(event)">
+    </label>
+  </span>`;
+}
+
+function setLibStatusEmpty() {
+  const el = document.getElementById('lib-status-bar');
+  if (!el) return;
+  el.innerHTML = `<span style="display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;
+    background:rgba(240,165,0,0.08);border:1px solid rgba(240,165,0,0.3);border-radius:3px;padding:4px 10px;color:var(--amber)">
+    ⚠ No fixture data loaded — click <b>Import Fixture Reference</b> above to begin
+  </span>`;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   §3  PIPE MATERIALS
+   ──────────────────
+   Maps UI material selections to a PIPES chart key and a display colour.
+   chartKey must match a key in PIPES above.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+const DEF_MATERIALS = [
+  { id:'m_sgpw',   name:'SGP VL-lined (硬質塩ビライニング鋼管)', chartKey:'sgpw',   color:'#4d9de0' },
+  { id:'m_vpvc',   name:'HPVC (硬質ポリ塩化ビニル管)',           chartKey:'vpvc',   color:'#b0c4c4' },
+  { id:'m_copper', name:'Copper (銅管)',                          chartKey:'copper', color:'#c47f00' },
+  { id:'m_sgp',    name:'SGP Steel (鋼管 C=100)',                 chartKey:'sgp',    color:'#888888' },
+  { id:'m_sus',    name:'Stainless (ステンレス鋼管)',             chartKey:'sus',    color:'#aac4e0' },
+  { id:'m_hsgpw',  name:'Heat-resist VL Steel (耐熱性)',          chartKey:'hsgpw',  color:'#e07070' },
+  { id:'m_poly',   name:'Polyethylene (ポリエチレン管)',          chartKey:'poly',   color:'#78c878' },
+];
+
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   §4  APP STATE
+   ─────────────
+   S is the single source of truth for the open project.
+   All rendering reads from S; all edits write to S then call render() or
+   autoSizeAllEdges() → render().
+
+   S.nodes     keyed by id  →  { id, type, label, x, y, elev, pressure,
+                                  pump, pumpHead, fixtureType, fixtureQty }
+                               type = 'source' | 'branch' | 'fixture'
+
+   S.edges     keyed by id  →  { id, from, to, material, diameter,
+                                  length, fittings:{fittingKey:qty} }
+
+   S.fixtures  keyed by id  →  fixture type definitions (loaded from DEF_FIXTURES)
+   S.materials keyed by id  →  material definitions    (loaded from DEF_MATERIALS)
+   S.nextId                 →  auto-increment counter for uid()
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+let S = {
+  nodes:     {},
+  edges:     {},
+  fixtures:  {},
+  materials: {},
+  nextId:    1,
+  settings: {
+    mode: 'public',   // 'public' | 'private' — selects FU column from 表2-2
+  },
+};
+
+// Canvas viewport transform: pan (x,y) + zoom (scale)
+let vt = { x: 80, y: 80, scale: 1 };
+
+// Current tool: 'select' | 'connect'
+let tool = 'select';
+
+// Currently selected node or edge id (null = nothing selected)
+let selId = null;
+
+// Drag state and connect-tool state (managed in §9)
+let dragSt = null, connStart = null, isPan = false, panSt = null;
+
+// Returns a unique id string for new nodes/edges
+function uid() { return 'n' + (S.nextId++); }
+
+// Create a node, add it to S, return its id
+function addNode(type, label, x, y, elev, pressure, pump, pumpHead, fixtureType, fixtureQty, hotWater) {
+  const id = uid();
+  S.nodes[id] = {
+    id, type, label, x, y,
+    elev:        elev        || 0,
+    pressure:    pressure    || 300,
+    pump:        pump        || false,
+    pumpHead:    pumpHead    || 0,
+    fixtureType: fixtureType || 'washbasin',
+    fixtureQty:  fixtureQty  || 1,
+    hotWater:    hotWater    || false,  // 給湯栓併用 — FU × 3/4
+  };
+  return id;
+}
+
+// Create a pipe edge, add it to S, return its id
+function addEdge(from, to, mat, dia, len) {
+  const id = uid();
+  S.edges[id] = { id, from, to, material: mat, diameter: dia || 25, length: len || 5, fittings: {} };
+  return id;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   §5  HYDRAULICS  (pure functions — no DOM access)
+   ─────────────────────────────────────────────────
+   All functions here take explicit arguments and return values.
+   None of them read from or write to the DOM or to S directly.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+// ── Pipe chart interpolation ──────────────────────────────────────────────────
+
+// Given a pipe size record s and friction gradient R [kPa/m],
+// returns Q [L/min] by log-log interpolation on the two chart endpoints.
+function pipeQatR(s, R) {
+  const lx1 = Math.log10(s.x1), ly1 = Math.log10(s.y1);
+  const lx2 = Math.log10(s.x2), ly2 = Math.log10(s.y2);
+  const slope = (ly2 - ly1) / (lx2 - lx1);
+  const intercept = ly1 - slope * lx1;
+  return Math.pow(10, slope * Math.log10(Math.max(R, 1e-6)) + intercept);
+}
+
+// Find the smallest nominal diameter [mm] that satisfies BOTH:
+//   1. Friction: chart capacity at R_allow ≥ demand Q
+//   2. Velocity: v < 2.0 m/s  (JIS maximum)
+// Returns { A, id, lineQ, v, source }
+function selectDiamFromChart(chartKey, Q, R) {
+  const pipe = PIPES[chartKey];
+  if (!pipe) return { A: null, source: 'no chart' };
+  if (Q <= 0) return { A: pipe.sizes[0].A, source: 'zero flow' };
+  const V_MAX = 2.0;
+  const sorted = [...pipe.sizes].sort((a, b) => a.A - b.A);
+  for (const s of sorted) {
+    if (pipeQatR(s, R) >= Q && velocity(Q, s.id) < V_MAX)
+      return { A: s.A, id: s.id, lineQ: pipeQatR(s, R), v: velocity(Q, s.id), source: 'chart' };
+  }
+  // All sizes insufficient — return largest with a flag
+  const largest = sorted[sorted.length - 1];
+  return { A: largest.A, id: largest.id, source: 'chart-max', oversized: true };
+}
+
+// ── Hazen-Williams formula ────────────────────────────────────────────────────
+
+// Friction gradient R [kPa/m] from Hazen-Williams (inverse):
+//   Q = 4.87 · C · d^2.63 · i^0.54 × 10³   (L/min, d in m, i in kPa/m)
+function R_fromHW(C, d_mm, Q_lpm) {
+  if (Q_lpm <= 0 || d_mm <= 0) return 0;
+  const ratio = Q_lpm / (4.87 * C * Math.pow(d_mm / 1000, 2.63) * 1000);
+  return Math.pow(Math.max(ratio, 0), 1 / 0.54);
+}
+
+// Flow velocity [m/s]
+function velocity(Q_lpm, d_mm) {
+  if (Q_lpm <= 0 || d_mm <= 0) return 0;
+  return (Q_lpm / 60000) / (Math.PI / 4 * Math.pow(d_mm / 1000, 2));
+}
+
+// Look up the actual inner diameter [mm] for a nominal size in a pipe chart.
+// The JIS charts are plotted using inner diameters, so R_fromHW and velocity
+// should use inner dia rather than nominal bore for accurate results.
+// Falls back to nominal if not found.
+function getInnerDia(pipe, nominalA) {
+  if (!pipe) return nominalA;
+  const s = pipe.sizes.find(s => s.A === nominalA);
+  return s ? s.id : nominalA;
+}
+
+// Colour for velocity display:  blue → yellow → orange → red
+function velColor(v) {
+  if (v <= 2) return '#4d9de0'; // blue   0–2 m/s  ✓ acceptable
+  if (v <= 3) return '#e0c44d'; // yellow 2–3 m/s  ⚠ high
+  if (v <= 4) return '#e08a2a'; // orange 3–4 m/s  ⚠ very high
+  return           '#e05c5c';   // red    4+  m/s  ⚠ excessive
+}
+
+// ── Fitting equivalent lengths ────────────────────────────────────────────────
+
+// Equivalent straight-pipe length [m] for one fitting at a given diameter.
+// Looks up the nearest diameter row in the pipe's eqLen table.
+function getEqLen(chartKey, dia_mm, fittingKey) {
+  const pipe = PIPES[chartKey];
+  if (!pipe || !pipe.eqLen) return 0;
+  const { fittingKeys, rows } = pipe.eqLen;
+  const colIdx = (fittingKeys || []).indexOf(fittingKey);
+  if (colIdx < 0) return 0;
+  let best = null, bestDiff = Infinity;
+  for (const row of rows) {
+    const diff = Math.abs(row[0] - dia_mm);
+    if (diff < bestDiff) { bestDiff = diff; best = row; }
+  }
+  return best ? (best[colIdx + 1] || 0) : 0; // col 0 = dia; col 1+ = fittings
+}
+
+// Total equivalent length [m] for all fittings on an edge
+function calcEqLen(edge) {
+  const mat = S.materials[edge.material];
+  if (!mat) return 0;
+  const chartKey = mat.chartKey || 'sgpw';
+  const dia = edge.diameter || 25;
+  let total = 0;
+  for (const [key, qty] of Object.entries(edge.fittings || {})) {
+    if (qty > 0) total += getEqLen(chartKey, dia, key) * qty;
+  }
+  return +total.toFixed(3);
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   §6  GRAPH ENGINE
+   ────────────────
+   Network traversal utilities and the full segment calculation pass.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+// Build adjacency lists from S.edges.
+//   adj[nodeId]  = [{eid, to}]   — outgoing edges (downstream)
+//   radj[nodeId] = [{eid, from}] — incoming edges (upstream)
+function buildAdj() {
+  const adj = {}, radj = {};
+  Object.values(S.nodes).forEach(n => { adj[n.id] = []; radj[n.id] = []; });
+  Object.values(S.edges).forEach(e => {
+    if (adj[e.from])  adj[e.from].push({ eid: e.id, to:   e.to   });
+    if (radj[e.to])  radj[e.to].push({ eid: e.id, from: e.from });
+  });
+  return { adj, radj };
+}
+
+// Helper: get the effective FU for a fixture node, respecting project mode and hot-water rule.
+// mode = S.settings.mode ('public' | 'private')
+// hotWater flag on the node → FU × 3/4  (注: 給湯栓併用)
+function effectiveFU(node) {
+  const f    = S.fixtures[node.fixtureType] || { units: 1 };
+  const mode = (S.settings && S.settings.mode) || 'public';
+  const base = (mode === 'private' && f.unitsPrivate != null) ? f.unitsPrivate : f.units;
+  const qty  = node.fixtureQty || 1;
+  const hw   = node.hotWater ? 0.75 : 1;
+  return base * qty * hw;
+}
+
+// Sum all fixture demand units downstream of startId.
+// Uses iterative BFS — no recursion, cycle-safe.
+// Returns { units, hasValve } — hasValve selects FLOW_VALVE curve.
+function downstreamUnits(startId, adj) {
+  let units = 0, hasValve = false;
+  const visited = new Set();
+  const queue = [startId];
+  while (queue.length) {
+    const id = queue.shift();
+    if (visited.has(id)) continue;
+    visited.add(id);
+    const n = S.nodes[id];
+    if (!n) continue;
+    if (n.type === 'fixture') {
+      const f = S.fixtures[n.fixtureType] || { units: 1, flush: 'none' };
+      units += effectiveFU(n);
+      if (f.flush === 'valve') hasValve = true;
+    } else {
+      (adj[id] || []).forEach(({ to }) => queue.push(to));
+    }
+  }
+  return { units, hasValve };
+}
+
+// Linear interpolation on a [units, Q] lookup table
+function interpolate(table, x) {
+  if (x <= table[0][0])                return table[0][1];
+  if (x >= table[table.length - 1][0]) return table[table.length - 1][1];
+  for (let i = 0; i < table.length - 1; i++) {
+    if (x >= table[i][0] && x <= table[i + 1][0]) {
+      const t = (x - table[i][0]) / (table[i + 1][0] - table[i][0]);
+      return table[i][1] + t * (table[i + 1][1] - table[i][1]);
+    }
+  }
+}
+
+// Convert demand units → design flow Q [L/min] using 図7-1 curves
+function simFlow(units, hasValve) {
+  if (units <= 0) return 0;
+  return interpolate(hasValve ? FLOW_VALVE : FLOW_TANK, units);
+}
+
+// Compute hydraulic results for every segment (read-only — no mutations to S).
+// Walks edges in topological order (trunk-first), propagating pressure forward.
+// Returns an array of result objects in display order (one per edge).
+function calcAllSegments() {
+  const { adj } = buildAdj();
+
+  // Step 1: BFS from all sources to get trunk-first node order
+  const topoNodes = [];
+  const seen = new Set();
+  const queue = [];
+  Object.values(S.nodes).filter(n => n.type === 'source').forEach(n => {
+    queue.push(n.id); seen.add(n.id);
+  });
+  while (queue.length) {
+    const nid = queue.shift();
+    topoNodes.push(nid);
+    (adj[nid] || []).forEach(({ to }) => { if (!seen.has(to)) { seen.add(to); queue.push(to); } });
+  }
+  Object.keys(S.nodes).forEach(id => { if (!seen.has(id)) topoNodes.push(id); }); // disconnected
+
+  // Step 2: Seed source pressures
+  const nodeP = {};
+  Object.values(S.nodes).filter(n => n.type === 'source').forEach(n => {
+    nodeP[n.id] = (n.pressure || 300) + (n.pump ? (n.pumpHead || 0) : 0);
+  });
+
+  // Step 3: Build edge list in trunk-first order
+  const edgesTF = [];
+  const seenE = new Set();
+  topoNodes.forEach(nid => {
+    (adj[nid] || []).forEach(({ eid }) => { if (!seenE.has(eid)) { seenE.add(eid); edgesTF.push(eid); } });
+  });
+  Object.keys(S.edges).forEach(eid => { if (!seenE.has(eid)) edgesTF.push(eid); }); // disconnected
+
+  // Step 4: Walk each edge, compute results, propagate pressure forward
+  const results = {};
+  edgesTF.forEach(eid => {
+    const e  = S.edges[eid];   if (!e)          return;
+    const fn = S.nodes[e.from], tn = S.nodes[e.to]; if (!fn || !tn) return;
+
+    const mat      = S.materials[e.material];
+    const chartKey = mat ? mat.chartKey : 'sgpw';
+    const pipe     = PIPES[chartKey];
+    const C        = pipe ? pipe.C : 130;
+    const dia      = e.diameter || 25;
+
+    const { units, hasValve } = downstreamUnits(e.to, adj);
+    const Q       = simFlow(units, hasValve);
+    const L_act   = e.length || 0;
+    const L_bend  = calcEqLen(e);
+    const L_tot   = L_act + L_bend;
+    const dZ      = (tn.elev || 0) - (fn.elev || 0);
+    const P_up    = nodeP[e.from] ?? 0;
+
+    // Required pressure at the downstream end
+    // Junctions: 0 (each downstream fixture declares its own minimum)
+    const P_req   = (tn.type === 'fixture')
+      ? ((S.fixtures[tn.fixtureType] || {}).minPressure || 30)
+      : 0;
+
+    // Use inner diameter for HW formula and velocity (JIS charts use inner dia)
+    const innerDia = getInnerDia(pipe, dia);
+    const P_net   = P_up - dZ * 9.81 - P_req;
+    const R_allow = L_tot > 0 ? P_net / L_tot : 0;
+    const R_act   = R_fromHW(C, innerDia, Q);
+    const rec     = selectDiamFromChart(chartKey, Q, Math.max(R_allow, 0.001));
+    const v       = velocity(Q, innerDia);
+    const ok      = R_allow > 0 && R_act <= R_allow + 0.001 && v < 2.0;
+
+    results[eid] = {
+      eid,
+      from: fn.label, to: tn.label,
+      matName: mat ? mat.name : '?', chartKey, C,
+      dia, L_act,
+      L_bend:  +L_bend.toFixed(3),
+      L_tot:   +L_tot.toFixed(3),
+      dZ:      +dZ.toFixed(2),
+      units:   +units.toFixed(1),
+      Q:       +Q.toFixed(1),
+      R_allow: +R_allow.toFixed(4),
+      R_act:   +R_act.toFixed(4),
+      v:       +v.toFixed(2),
+      rec:     rec.A,
+      ok, hasValve,
+    };
+
+    // Propagate to downstream node (keep the highest pressure if multiple paths)
+    const P_down = P_up - R_act * L_tot - dZ * 9.81;
+    if (nodeP[e.to] === undefined || P_down > nodeP[e.to]) nodeP[e.to] = P_down;
+  });
+
+  return edgesTF.map(eid => results[eid]).filter(Boolean);
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   §7  AUTO-SIZER
+   ──────────────
+   Selects pipe diameters for every edge by iterative pressure-budget sizing.
+   Called automatically after topology changes, length/material edits, or
+   fitting quantity changes.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+// Guard flag to prevent re-entrant calls (e.g. input → autoSize → render → input)
+let _autosizing = false;
+
+function autoSizeAllEdges() {
+  if (_autosizing) return;
+  _autosizing = true;
+  try { _runAutoSize(); } finally { _autosizing = false; }
+}
+
+function _runAutoSize() {
+  const { adj } = buildAdj();
+
+  // Step 1: Topological order via BFS from all sources
+  const topoNodes = [];
+  const seen = new Set();
+  const queue = [];
+  Object.values(S.nodes).filter(n => n.type === 'source').forEach(n => {
+    queue.push(n.id); seen.add(n.id);
+  });
+  while (queue.length) {
+    const nid = queue.shift();
+    topoNodes.push(nid);
+    (adj[nid] || []).forEach(({ to }) => { if (!seen.has(to)) { seen.add(to); queue.push(to); } });
+  }
+  Object.keys(S.nodes).forEach(id => { if (!seen.has(id)) topoNodes.push(id); });
+
+  // Step 2: Pre-compute design flow for every edge
+  const edgeQ = {};
+  Object.values(S.edges).forEach(e => {
+    const { units, hasValve } = downstreamUnits(e.to, adj);
+    edgeQ[e.id] = simFlow(units, hasValve);
+  });
+
+  // Step 3: Seed source pressures
+  const nodeP = {};
+  Object.values(S.nodes).filter(n => n.type === 'source').forEach(n => {
+    nodeP[n.id] = (n.pressure || 300) + (n.pump ? (n.pumpHead || 0) : 0);
+  });
+
+  // Step 4: Build edges in trunk-first order
+  const edgesTF = [];
+  const seenE = new Set();
+  topoNodes.forEach(nid => {
+    (adj[nid] || []).forEach(({ eid }) => { if (!seenE.has(eid)) { seenE.add(eid); edgesTF.push(eid); } });
+  });
+  Object.keys(S.edges).forEach(eid => { if (!seenE.has(eid)) edgesTF.push(eid); });
+
+  // Step 5: Size each edge, then propagate pressure to its downstream node
+  edgesTF.forEach(eid => {
+    const e        = S.edges[eid];   if (!e) return;
+    const mat      = S.materials[e.material];
+    const chartKey = mat ? mat.chartKey : 'sgpw';
+    const pipe     = PIPES[chartKey]; if (!pipe) return;
+    const fromNode = S.nodes[e.from], toNode = S.nodes[e.to];
+    if (!fromNode || !toNode) return;
+
+    const Q   = edgeQ[eid] || 0;
+    const P_up = nodeP[e.from];
+    if (P_up === undefined) return; // not reachable from any source
+
+    const dZ    = (toNode.elev || 0) - (fromNode.elev || 0);
+    const P_req = (toNode.type === 'fixture')
+      ? ((S.fixtures[toNode.fixtureType] || {}).minPressure || 30)
+      : 0;
+    const P_budget = P_up - dZ * 9.81 - P_req;
+
+    // Diameter selection with iterative convergence.
+    // Fitting equiv-lengths depend on diameter, so we iterate until stable (max 4 passes).
+    // Exception: if the downstream node is a fixture, honour its connDia specification.
+    let newDia;
+    const fixConnDia = (toNode.type === 'fixture')
+      ? ((S.fixtures[toNode.fixtureType] || {}).connDia || null)
+      : null;
+
+    if (fixConnDia) {
+      // Last segment to a fixture — use the connection diameter specified in the fixture library
+      newDia = fixConnDia;
+    } else if (Q <= 0) {
+      newDia = pipe.sizes[0].A;
+    } else if (P_budget <= 0) {
+      newDia = pipe.sizes[pipe.sizes.length - 1].A;
+    } else {
+      const L_act = e.length || 1;
+      let triaDia = pipe.sizes[Math.floor(pipe.sizes.length / 2)].A; // start at mid-range
+      for (let iter = 0; iter < 4; iter++) {
+        const L_fit   = calcEqLen({ ...e, diameter: triaDia });
+        const R_allow = Math.max(0.01, P_budget / (L_act + L_fit));
+        const rec     = selectDiamFromChart(chartKey, Q, R_allow);
+        const nextDia = rec.A || pipe.sizes[pipe.sizes.length - 1].A;
+        if (nextDia === triaDia) break; // converged
+        triaDia = nextDia;
+      }
+      newDia = triaDia;
+    }
+    e.diameter = newDia;
+
+    // Propagate actual pressure loss to downstream node
+    // Use inner diameter for HW formula accuracy (JIS charts are based on inner dia)
+    const L_fit_final  = calcEqLen(e);
+    const L_tot_final  = (e.length || 1) + L_fit_final;
+    const innerDiaFin  = getInnerDia(pipe, newDia);
+    const R_actual     = R_fromHW(pipe.C || 130, innerDiaFin, Q);
+    const P_down       = P_up - R_actual * L_tot_final - dZ * 9.81;
+
+    // Fixtures inherit elevation from their supply node (no separate Z field)
+    if (toNode.type === 'fixture') toNode.elev = fromNode.elev || 0;
+
+    // At multi-path junctions, keep the best (highest) available pressure
+    if (nodeP[e.to] === undefined || P_down > nodeP[e.to]) nodeP[e.to] = P_down;
+  });
+}
+
+// Remove any branch/tap node directly downstream of a source and re-wire its
+// children straight to the source. Prevents accidental taps on the water main.
+function cleanupSourceTaps() {
+  const { adj, radj } = buildAdj();
+  let changed = false;
+  Object.values(S.nodes).filter(n => n.type === 'branch').forEach(n => {
+    const parents = radj[n.id] || [];
+    if (parents.length !== 1) return;
+    const parentNode = S.nodes[parents[0].from];
+    if (!parentNode || parentNode.type !== 'source') return;
+    (adj[n.id] || []).forEach(({ eid }) => { if (S.edges[eid]) S.edges[eid].from = parentNode.id; });
+    delete S.edges[parents[0].eid];
+    delete S.nodes[n.id];
+    if (selId === n.id) selId = null;
+    changed = true;
+  });
+  return changed;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   §8  RENDERING
+   ─────────────
+   All DOM/SVG updates live here.  No calculations or state mutations.
+   Entry point is render() which calls all sub-renderers in order.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+// Guard against re-entrant calls
+let _rendering = false;
+
+function render() {
+  if (_rendering) return;
+  _rendering = true;
+  try {
+    renderPumpInd();
+    renderTree();
+    renderCanvas();
+    renderCalc();
+    renderProps();
+  } finally {
+    _rendering = false;
+  }
+}
+
+// ── Pump indicator (topbar) ───────────────────────────────────────────────────
+
+function renderPumpInd() {
+  const pumps = Object.values(S.nodes).filter(n => n.type === 'source' && n.pump);
+  document.getElementById('pump-ind').innerHTML = pumps.length
+    ? pumps.map(n => `<span class="pump-tag">⚙ ${n.label} +${n.pumpHead || 0}kPa</span>`).join('')
+    : '';
+}
+
+// ── System tree (left sidebar) ────────────────────────────────────────────────
+
+function renderTree() {
+  const { adj } = buildAdj();
+  const segs = calcAllSegments();
+  const segByEdge = {};
+  segs.forEach(r => segByEdge[r.eid] = r);
+  const sources = Object.values(S.nodes).filter(n => n.type === 'source');
+  const fixtureIcons = {
+    wc_valve:'🚽', wc_valve2:'🚽', wc_tank:'🚽', wc_spec:'🚽',
+    urinal:'🚾', washbasin:'🪥', handwash:'🪥', kitchen:'🍳',
+    mop:'🧹', sink13:'🚰', sink20:'🚰', hose:'🌿',
+    bathtub:'🛁', bathtub_j:'🛁', shower:'🚿',
+    wh_s:'🔥', wh_m:'🔥', wh_l:'🔥',
+  };
+  let h = '';
+
+  // Render a pipe row (edge) in the tree
+  function renderEdgeRow(eid, indent) {
+    const e = S.edges[eid]; if (!e) return;
+    const r   = segByEdge[eid];
+    const v   = r ? r.v : 0;
+    const col = velColor(v);
+    const eSel = selId === eid;
+    const dia  = e.diameter || 25;
+    const Q    = r ? r.Q : 0;
+    h += `<div class="pipe-row${eSel ? ' sel' : ''}" style="padding-left:${indent + 8}px"
+               onclick="selectEdge('${eid}')" data-eid="${eid}">
+            <span style="display:inline-block;width:10px;height:2px;background:${col};vertical-align:middle;margin-right:4px"></span>
+            <span style="color:${col}">Ø${dia}A</span>
+            <span style="color:var(--text-dim);margin-left:4px">${Q > 0 ? Q.toFixed(1) + ' L/m' : '—'}</span>
+            <span style="color:${col};margin-left:4px">${v > 0 ? v.toFixed(2) + ' m/s' : ''}</span>
+          </div>`;
+  }
+
+  // Recursively render a node and its downstream tree
+  const treeVisited = new Set();
+  function rn(id, indent) {
+    if (treeVisited.has(id)) return;
+    treeVisited.add(id);
+    const n = S.nodes[id]; if (!n) return;
+    const { units } = downstreamUnits(id, adj);
+    const nSel = selId === id;
+    const ic   = n.type === 'source' ? '⊕' : n.type === 'branch' ? '◆' : (fixtureIcons[n.fixtureType] || '◈');
+    const cl   = n.type === 'source' ? 'src' : n.type === 'branch' ? 'br' : 'ft';
+    h += `<div class="tn ${cl}${nSel ? ' sel' : ''}" style="padding-left:${indent}px"
+               onclick="selectNode('${id}')" data-nid="${id}">
+            ${ic} <b>${n.label}</b>
+            <span style="color:var(--text-dim);font-size:10px">${units > 0 ? ' ' + units.toFixed(1) + 'u' : ''}</span>
+          </div>`;
+    (adj[id] || []).forEach(({ eid, to }) => {
+      renderEdgeRow(eid, indent + 8);
+      rn(to, indent + 16);
+    });
+  }
+
+  sources.forEach(n => rn(n.id, 0));
+
+  // Any nodes not reachable from a source (disconnected)
+  const conn = new Set();
+  sources.forEach(n => { const q = [n.id]; while (q.length) { const id = q.shift(); conn.add(id); (adj[id] || []).forEach(({ to }) => q.push(to)); } });
+  const disc = Object.values(S.nodes).filter(n => !conn.has(n.id));
+  if (disc.length) {
+    h += `<div style="color:var(--text-dim);font-size:10px;padding:4px 8px">— disconnected —</div>`;
+    disc.forEach(n => rn(n.id, 0));
+  }
+
+  document.getElementById('tree-cont').innerHTML = h;
+}
+
+// ── Canvas helpers ────────────────────────────────────────────────────────────
+
+// Node fill colour by type
+function nColor(n) {
+  return n.type === 'source' ? '#4caf7d' : n.type === 'fixture' ? '#f0a500' : '#4d9de0';
+}
+
+// Node hit-test radius by type
+function nRadius(n) {
+  return n.type === 'source' ? 20 : n.type === 'branch' ? 8 : 18;
+}
+
+// SVG symbol for a fixture node (2D engineering icon)
+function fixtureSymbol(fixtureTypeId, color, isSel) {
+  const s  = isSel ? '#fff' : color;
+  const sw = isSel ? 1.5 : 1.2;
+  const bg = 'rgba(13,17,23,0.6)';
+  const sym = {
+    wc_valve:  `<rect x="-10" y="-14" width="20" height="28" rx="3" fill="${bg}" stroke="${s}" stroke-width="${sw}"/>
+                <line x1="0" y1="-14" x2="0" y2="14" stroke="${s}" stroke-width="${sw}"/>
+                <ellipse cx="0" cy="0" rx="5" ry="4" fill="${s}"/>`,
+    wc_tank:   `<rect x="-10" y="-14" width="20" height="20" rx="2" fill="${bg}" stroke="${s}" stroke-width="${sw}"/>
+                <rect x="-6"  y="6"   width="12" height="8"  rx="1" fill="${bg}" stroke="${s}" stroke-width="${sw}"/>`,
+    urinal:    `<path d="M-8,-14 Q0,-18 8,-14 L10,2 Q10,14 0,14 Q-10,14 -10,2 Z" fill="${bg}" stroke="${s}" stroke-width="${sw}"/>`,
+    washbasin: `<ellipse cx="0" cy="0" rx="10" ry="8" fill="${bg}" stroke="${s}" stroke-width="${sw}"/>
+                <line x1="0" y1="-14" x2="0" y2="-8" stroke="${s}" stroke-width="${sw}"/>`,
+    handwash:  `<ellipse cx="0" cy="0" rx="7"  ry="5" fill="${bg}" stroke="${s}" stroke-width="${sw}"/>
+                <line x1="0" y1="-14" x2="0" y2="-5" stroke="${s}" stroke-width="${sw}"/>`,
+    kitchen:   `<rect x="-10" y="-10" width="20" height="20" rx="2" fill="${bg}" stroke="${s}" stroke-width="${sw}"/>
+                <circle cx="-4" cy="-2" r="3" fill="none" stroke="${s}" stroke-width="${sw}"/>`,
+    mop:       `<rect x="-10" y="-10" width="20" height="20" rx="2" fill="${bg}" stroke="${s}" stroke-width="${sw}"/>
+                <line x1="-6" y1="2" x2="6" y2="2" stroke="${s}" stroke-width="${sw}"/>`,
+    hose:      `<circle cx="0" cy="0" r="10" fill="${bg}" stroke="${s}" stroke-width="${sw}"/>
+                <path d="M-5,0 Q0,-8 5,0" fill="none" stroke="${s}" stroke-width="${sw}"/>`,
+    bathtub:   `<rect x="-12" y="-8" width="24" height="16" rx="4" fill="${bg}" stroke="${s}" stroke-width="${sw}"/>
+                <ellipse cx="6" cy="-4" rx="3" ry="2" fill="none" stroke="${s}" stroke-width="${sw * 0.8}"/>`,
+    shower:    `<line x1="0" y1="-14" x2="0" y2="0" stroke="${s}" stroke-width="${sw}"/>
+                <line x1="-8" y1="0" x2="8" y2="0" stroke="${s}" stroke-width="${sw}"/>
+                <circle cx="-4" cy="6" r="1.5" fill="${s}"/>
+                <circle cx="0"  cy="8" r="1.5" fill="${s}"/>
+                <circle cx="4"  cy="6" r="1.5" fill="${s}"/>`,
+    wh_s:      `<rect x="-8" y="-12" width="16" height="24" rx="8" fill="${bg}" stroke="${s}" stroke-width="${sw}"/>
+                <text x="0" y="5" text-anchor="middle" font-size="10" fill="${s}">♨</text>`,
+  };
+  // Alias variants to their base symbol
+  const aliases = { wc_valve2:'wc_valve', wc_spec:'wc_valve', sink13:'mop', sink20:'mop', bathtub_j:'bathtub', wh_m:'wh_s', wh_l:'wh_s' };
+  const resolvedId = aliases[fixtureTypeId] || fixtureTypeId;
+  return (sym[resolvedId] || sym['washbasin']);
+}
+
+// ── Canvas (SVG network diagram) ──────────────────────────────────────────────
+
+function renderCanvas() {
+  const results = calcAllSegments();
+  const rmap = {};
+  results.forEach(r => rmap[r.eid] = r);
+
+  // Build edge SVG
+  let edgeHtml = '';
+  Object.values(S.edges).forEach(e => {
+    const fn = S.nodes[e.from], tn = S.nodes[e.to]; if (!fn || !tn) return;
+    const r         = rmap[e.id];
+    const isSel     = selId === e.id;
+    const pipeColor = isSel ? '#fff' : velColor(r ? r.v : 0);
+    const sw        = Math.max(2, Math.min(8, (e.diameter || 25) / 6));
+    const mx        = (fn.x + tn.x) / 2, my = (fn.y + tn.y) / 2;
+    edgeHtml += `
+      <line x1="${fn.x}" y1="${fn.y}" x2="${tn.x}" y2="${tn.y}"
+            stroke="${pipeColor}" stroke-width="${sw}"
+            stroke-linecap="round"
+            onmouseenter="showETip(event,'${e.id}')" onmouseleave="hideTip()"
+            oncontextmenu="ctxEdge(event,'${e.id}')" onclick="selectEdge('${e.id}')"/>
+      <circle cx="${mx}" cy="${my}" r="4" fill="${pipeColor}" style="pointer-events:none"/>`;
+  });
+
+  // Build node SVG
+  let nodeHtml = '';
+  Object.values(S.nodes).forEach(n => {
+    const c    = nColor(n), r = nRadius(n), isSel = selId === n.id;
+    const hitR = r + 4;
+    if (n.type === 'branch') {
+      nodeHtml += `
+        <circle cx="${n.x}" cy="${n.y}" r="${hitR}" fill="transparent"
+                onmousedown="startDrag(event,'${n.id}')" onmouseenter="showNTip(event,'${n.id}')"
+                onmouseleave="hideTip()" oncontextmenu="ctxNode(event,'${n.id}')"/>
+        <circle cx="${n.x}" cy="${n.y}" r="${r}" fill="${isSel ? '#fff' : c}"
+                stroke="${isSel ? c : '#0d1117'}" stroke-width="1.5" style="pointer-events:none"/>`;
+    } else if (n.type === 'fixture') {
+      nodeHtml += `
+        <circle cx="${n.x}" cy="${n.y}" r="${hitR}" fill="transparent"
+                onmousedown="startDrag(event,'${n.id}')" onmouseenter="showNTip(event,'${n.id}')"
+                onmouseleave="hideTip()" oncontextmenu="ctxNode(event,'${n.id}')"/>
+        <g transform="translate(${n.x},${n.y})" style="pointer-events:none">
+          ${fixtureSymbol(n.fixtureType, c, isSel)}
+        </g>`;
+    } else { // source
+      nodeHtml += `
+        <circle cx="${n.x}" cy="${n.y}" r="${hitR}" fill="transparent"
+                onmousedown="startDrag(event,'${n.id}')" onmouseenter="showNTip(event,'${n.id}')"
+                onmouseleave="hideTip()" oncontextmenu="ctxNode(event,'${n.id}')"/>
+        <circle cx="${n.x}" cy="${n.y}" r="${r}" fill="${isSel ? '#fff' : c}"
+                stroke="${isSel ? c : '#0d1117'}" stroke-width="2" style="pointer-events:none"/>
+        <text x="${n.x}" y="${n.y + 4}" text-anchor="middle" font-size="10" fill="#0d1117"
+              font-weight="bold" style="pointer-events:none">W</text>`;
+    }
+    // Node label
+    nodeHtml += `<text x="${n.x}" y="${n.y + r + 14}" text-anchor="middle"
+                       font-size="10" fill="var(--text-dim)" style="pointer-events:none">${n.label}</text>`;
+  });
+
+  const g = document.getElementById('world');
+  if (g) {
+    g.setAttribute('transform', `translate(${vt.x},${vt.y}) scale(${vt.scale})`);
+    g.innerHTML = edgeHtml + nodeHtml;
+  }
+}
+
+// ── Calculation ledger (bottom panel) ────────────────────────────────────────
+
+function renderCalc() {
+  const res = calcAllSegments();
+  let h = '';
+  res.forEach((r, i) => {
+    const recTxt    = r.rec ? `Ø${r.rec}` : '—';
+    const recMatch  = r.rec === r.dia;
+    const statusCls = r.ok ? 'ok' : 'warn';
+    const isSelRow  = selId === r.eid;
+    h += `<tr data-eid="${r.eid}" onclick="selectEdge('${r.eid}')"
+              style="${isSelRow ? 'background:rgba(224,196,77,0.18);outline:1px solid #e0c44d' : ''}">
+            <td>${i + 1}</td>
+            <td>${r.from} <span style="color:var(--text-dim)">→</span> ${r.to}</td>
+            <td style="color:var(--text-dim);font-size:10px">${r.chartKey}</td>
+            <td>Ø${r.dia}</td>
+            <td>${r.L_act}</td><td>${r.L_bend}</td><td>${r.L_tot}</td>
+            <td>${r.dZ}</td>
+            <td>${r.units}</td>
+            <td>${r.Q}</td>
+            <td>${r.R_allow.toFixed(3)}</td>
+            <td>${r.R_act.toFixed(3)}</td>
+            <td style="color:${velColor(r.v)}">${r.v}</td>
+            <td style="color:${recMatch ? 'var(--ok)' : 'var(--warn)'}">${recTxt}</td>
+            <td class="${statusCls}">${r.ok ? '✓' : '✗'}</td>
+          </tr>`;
+  });
+  document.getElementById('cb2').innerHTML = h;
+
+  // Scroll selected row into view
+  if (selId) {
+    const selRow = document.querySelector(`#cb2 tr[data-eid="${selId}"]`);
+    if (selRow) selRow.scrollIntoView({ block: 'nearest' });
+  }
+
+  // Update summary badge
+  const ok = res.filter(r => r.ok).length, tot = res.length;
+  const stEl = document.getElementById('st');
+  if (stEl) {
+    stEl.textContent = tot > 0 ? `${ok}/${tot} segments OK` : '0/0 segments OK';
+    stEl.style.color = ok === tot ? 'var(--ok)' : 'var(--warn)';
+  }
+}
+
+// ── Properties panel (right sidebar) ─────────────────────────────────────────
+
+function renderProps() {
+  const cont = document.getElementById('props-content');
+  const lbl  = document.getElementById('sel-lbl');
+  if (!cont) return;
+
+  if (!selId) {
+    if (lbl) lbl.textContent = 'Nothing selected';
+    cont.innerHTML = '<p style="color:var(--text-dim);font-size:11px;padding:8px">Click a node or pipe to inspect.</p>';
+    return;
+  }
+
+  const n = S.nodes[selId], e = S.edges[selId];
+
+  // ── Node properties ───────────────────────────────────────────────────────
+  if (n) {
+    const { adj }           = buildAdj();
+    const { units, hasValve } = downstreamUnits(n.id, adj);
+    const Q = simFlow(units, hasValve);
+    const typeBadge = { source:'⊕ Source', branch:'◆ Junction', fixture:'◈ Fixture' };
+    if (lbl) lbl.textContent = n.label;
+    let extra = '';
+
+    if (n.type === 'source') {
+      extra = `
+        <label>Label</label>
+        <input value="${n.label}" oninput="upN('${n.id}','label',this.value)">
+        <label>Elevation Z (m)</label>
+        <input type="number" value="${n.elev || 0}" oninput="upN('${n.id}','elev',+this.value)">
+        <label>Supply pressure (kPa)</label>
+        <input type="number" value="${n.pressure || 300}" oninput="upN('${n.id}','pressure',+this.value)">
+        <label>Booster pump</label>
+        <label class="tog"><input type="checkbox" ${n.pump ? 'checked' : ''} onchange="upN('${n.id}','pump',this.checked)"> Enabled</label>
+        ${n.pump ? `<label>Pump head (kPa)</label><input type="number" value="${n.pumpHead || 0}" oninput="upN('${n.id}','pumpHead',+this.value)">` : ''}`;
+    } else if (n.type === 'branch') {
+      extra = `
+        <label>Label</label>
+        <input value="${n.label}" oninput="upN('${n.id}','label',this.value)">
+        <label>Elevation Z (m)</label>
+        <input type="number" value="${n.elev || 0}" step="0.1" oninput="upN('${n.id}','elev',+this.value)">
+        <div class="info-row"><span>Demand units (downstream)</span><b>${units.toFixed(1)} u</b></div>
+        <div class="info-row"><span>Design flow Q</span><b>${Q.toFixed(1)} L/min</b></div>
+        <p style="color:var(--text-dim);font-size:10px">Right-click → Remove Junction to delete and re-wire.</p>`;
+    } else if (n.type === 'fixture') {
+      const fixOpts = Object.values(S.fixtures).map(f =>
+        `<option value="${f.id}" ${n.fixtureType === f.id ? 'selected' : ''}>${f.name}</option>`).join('');
+      const fix  = S.fixtures[n.fixtureType] || {};
+      const mode = (S.settings && S.settings.mode) || 'public';
+      const fuPub  = fix.units != null ? fix.units : '—';
+      const fuPrv  = fix.unitsPrivate != null ? fix.unitsPrivate : fuPub;
+      const fuBase = mode === 'private' ? fuPrv : fuPub;
+      const fuEff  = effectiveFU(n).toFixed(2);
+      const hwNote = n.hotWater ? ' <span style="color:var(--amber);font-size:9px">×¾ applied</span>' : '';
+      extra = `
+        <label>Label</label>
+        <input value="${n.label}" oninput="upN('${n.id}','label',this.value)">
+        <label>Elevation Z (m)</label>
+        <input type="number" value="${n.elev || 0}" step="0.1" oninput="upN('${n.id}','elev',+this.value)">
+        <label>Fixture type</label>
+        <select onchange="upN('${n.id}','fixtureType',this.value);render()">${fixOpts}</select>
+        <label>Quantity</label>
+        <input type="number" min="1" value="${n.fixtureQty || 1}" oninput="upN('${n.id}','fixtureQty',+this.value)">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+          <input type="checkbox" ${n.hotWater ? 'checked' : ''} onchange="upN('${n.id}','hotWater',this.checked)">
+          給湯栓併用 Hot water mixed faucet (FU × ¾)
+        </label>
+        <div class="info-row"><span>FU Public / Private</span><b style="font-family:var(--mono)">${fuPub} / ${fuPrv}</b></div>
+        <div class="info-row"><span>Effective FU (${mode})${hwNote}</span><b style="color:var(--amber);font-family:var(--mono)">${fuEff} × ${n.fixtureQty||1} = ${(+fuEff*(n.fixtureQty||1)).toFixed(2)} u</b></div>
+        <div class="info-row"><span>Min pressure</span><b>${fix.minPressure || '—'} kPa</b></div>
+        <div class="info-row"><span>Conn. dia</span><b>Ø${fix.connDia || '—'} mm</b></div>`;
+    }
+
+    cont.innerHTML = `
+      <div class="prop-badge">${typeBadge[n.type] || n.type}</div>
+      <div class="prop-form">${extra}</div>
+      <button class="btn danger" style="margin-top:8px;width:100%" onclick="delNode('${n.id}')">🗑 Delete Node</button>`;
+    return;
+  }
+
+  // ── Edge properties ───────────────────────────────────────────────────────
+  if (e) {
+    const mat      = S.materials[e.material];
+    const chartKey = mat ? mat.chartKey : 'sgpw';
+    const pipe     = PIPES[chartKey];
+    const C        = pipe ? pipe.C : 130;
+    const matOpts  = Object.values(S.materials).map(m =>
+      `<option value="${m.id}" ${e.material === m.id ? 'selected' : ''}>${m.name}</option>`).join('');
+    const sizes    = (pipe ? pipe.sizes : []).map(s => s.A);
+    const diaOpts  = sizes.map(d => `<option value="${d}" ${e.diameter == d ? 'selected' : ''}>${d} mm</option>`).join('');
+    const { adj }  = buildAdj();
+    const { units, hasValve } = downstreamUnits(e.to, adj);
+    const Q        = simFlow(units, hasValve);
+    const fromNode = S.nodes[e.from], toNode = S.nodes[e.to];
+    const dZ       = ((toNode ? toNode.elev : 0) || 0) - ((fromNode ? fromNode.elev : 0) || 0);
+
+    let P_req = 30;
+    if (toNode && toNode.type === 'fixture') P_req = (S.fixtures[toNode.fixtureType] || {}).minPressure || 30;
+    else P_req = 0;
+
+    const allSegs      = calcAllSegments();
+    const seg          = allSegs.find(r => r.eid === e.id);
+    const P_up_display = seg ? (seg.R_allow * seg.L_tot + dZ * 9.81 + P_req).toFixed(1) : '—';
+    const R_allow      = seg ? seg.R_allow : 0;
+    const innerDiaRP   = getInnerDia(pipe, e.diameter);
+    const R_act        = seg ? seg.R_act   : R_fromHW(C, innerDiaRP, Q);
+    const v            = velocity(Q, innerDiaRP);
+    const rec          = selectDiamFromChart(chartKey, Q, Math.max(R_allow, 0.001));
+    const L_bend       = calcEqLen(e);
+    const L_tot        = (e.length || 0) + L_bend;
+
+    // Build fittings table rows
+    const fKeys = (pipe && pipe.eqLen && pipe.eqLen.fittingKeys) || ['elbow90','elbow45'];
+    let fRows = '';
+    fKeys.forEach(fk => {
+      const qty = (e.fittings && e.fittings[fk]) || 0;
+      const eq  = getEqLen(chartKey, e.diameter, fk);
+      fRows += `<tr>
+        <td>${FITTING_NAMES[fk] || fk}</td>
+        <td><input type="number" min="0" max="99" value="${qty}" style="width:44px"
+             oninput="upFitting('${e.id}','${fk}',+this.value)"></td>
+        <td style="color:var(--text-dim)">${eq > 0 ? eq + ' m' : '—'}</td>
+        <td style="color:var(--text-dim)">${qty > 0 && eq > 0 ? (qty * eq).toFixed(2) + ' m' : '—'}</td>
+      </tr>`;
+    });
+
+    // Velocity status label
+    const vLabel = v <= 0 ? '—' : v <= 2 ? '✓ OK' : v <= 3 ? '⚠ HIGH' : v <= 4 ? '⚠ VERY HIGH' : '⚠ EXCESSIVE';
+
+    if (lbl) lbl.textContent = `${fromNode ? fromNode.label : '?'} → ${toNode ? toNode.label : '?'}`;
+    cont.innerHTML = `
+      <div class="prop-badge">Pipe Segment</div>
+      <div class="prop-form">
+        <label>Material</label>
+        <select onchange="upEMat('${e.id}',this.value)">${matOpts}</select>
+        <label>Diameter</label>
+        <select onchange="upE('${e.id}','diameter',+this.value)">${diaOpts}</select>
+        <label>Length (m)</label>
+        <input type="number" min="0.1" step="0.5" value="${e.length || 5}"
+               oninput="upE('${e.id}','length',+this.value)">
+
+        <div class="prop-section">Fittings</div>
+        <table class="fit-tbl">
+          <thead><tr><th>Fitting</th><th>Qty</th><th>eq/unit</th><th>Total</th></tr></thead>
+          <tbody>${fRows}</tbody>
+        </table>
+        <div class="info-row"><span>Σ fittings equiv.</span><b>${L_bend.toFixed(2)} m</b></div>
+        <div class="info-row"><span>L total (act+eq)</span><b>${L_tot.toFixed(2)} m</b></div>
+
+        <div class="prop-section">Hydraulics</div>
+        <div class="info-row"><span>Demand units (↓)</span><b>${units.toFixed(1)} u</b></div>
+        <div class="info-row"><span>Design flow Q</span><b>${Q.toFixed(1)} L/min</b></div>
+        <div class="info-row"><span>P upstream</span><b>${P_up_display} kPa</b></div>
+        <div class="info-row"><span>ΔZ elev</span><b>${dZ.toFixed(2)} m</b></div>
+        <div class="info-row"><span>R allow</span><b>${R_allow.toFixed(4)} kPa/m</b></div>
+        <div class="info-row"><span>R actual (HW)</span><b>${R_act.toFixed(4)} kPa/m</b></div>
+        <div class="info-row"><span>Velocity</span>
+          <b style="color:${velColor(v)}">${v.toFixed(2)} m/s — ${vLabel}</b></div>
+        <div class="info-row"><span>Rec. diameter</span>
+          <b style="color:${rec.A === e.diameter ? 'var(--ok)' : 'var(--warn)'}">${rec.A ? 'Ø' + rec.A : '—'}</b></div>
+        <button class="btn primary" style="margin-top:8px;width:100%"
+                onclick="autoSizeAllEdges();render()">⚡ Apply Recommended Size</button>
+      </div>
+      <button class="btn danger" style="margin-top:8px;width:100%" onclick="delEdge('${e.id}')">🗑 Delete Pipe</button>`;
+  }
+}
+
+// ── Reference Materials tab ───────────────────────────────────────────────────
+
+function renderReference() {
+  if (Object.keys(PIPES).length === 0) {
+    setRefStatusEmpty();
+    document.getElementById('ref-content').innerHTML = `
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;
+        padding:48px 24px;gap:16px;text-align:center;color:var(--text-dim)">
+        <div style="font-size:40px;opacity:0.3">📋</div>
+        <div style="font-family:var(--head);font-size:16px;font-weight:700;color:var(--text)">No Pipe Reference Loaded</div>
+        <div style="font-size:12px;max-width:400px;line-height:1.6">
+          Load a pipe chart reference file to populate all JIS pipe chart data (図7-2~7-8) and equivalent length tables (表7-4~7-9).
+        </div>
+        <label style="cursor:pointer;margin-top:8px">
+          <span class="btn primary" style="font-size:12px;padding:7px 18px;display:inline-flex;align-items:center;gap:6px">📂 Load Pipe Reference</span>
+          <input type="file" accept=".xlsx" style="display:none" onchange="loadPipeRefXlsx(event)">
+        </label>
+      </div>`;
+    return;
+  }
+  let h = '';
+  Object.entries(PIPES).forEach(([key, pipe]) => {
+
+    // ── Pipe sizes table (inner diameters) ────────────────────────────────
+    const sizeRows = pipe.sizes.map(s =>
+      `<tr><td>${s.A}${pipe.suffix}</td><td>${s.id.toFixed(3)}</td></tr>`).join('');
+
+    // ── Equivalent length table ───────────────────────────────────────────
+    let eqHtml = '';
+    if (pipe.eqLen) {
+      const thCells = pipe.eqLen.cols.map(c => `<th>${c}</th>`).join('');
+      const tbRows  = pipe.eqLen.rows.map(row =>
+        `<tr>${row.map(v => v == null
+          ? `<td class="null-val">—</td>`
+          : `<td>${v}</td>`
+        ).join('')}</tr>`
+      ).join('');
+      eqHtml = `
+        <p class="ref-label">${pipe.eqLen.title}</p>
+        <div class="ref-scroll">
+          <table class="ref-table">
+            <thead><tr>${thCells}</tr></thead>
+            <tbody>${tbRows}</tbody>
+          </table>
+        </div>`;
+    }
+
+    h += `
+      <div class="ref-section">
+        <div class="ref-sec-hdr" onclick="toggleRef(this)">
+          <span class="ref-sec-title">${pipe.label}</span>
+          <span class="ref-sec-sub">${pipe.figNo} &nbsp;·&nbsp; C = ${pipe.C} &nbsp;·&nbsp; ${pipe.sizes.length} sizes</span>
+        </div>
+        <div class="ref-sec-body">
+          <div class="ref-inner-grid">
+            <div>
+              <p class="ref-label">管内径 (Inner Diameters)</p>
+              <table class="ref-table">
+                <thead><tr><th>呼び径</th><th>内径 mm</th></tr></thead>
+                <tbody>${sizeRows}</tbody>
+              </table>
+            </div>
+            <div>${eqHtml}</div>
+          </div>
+        </div>
+      </div>`;
+  });
+  document.getElementById('ref-content').innerHTML = h;
+}
+
+function toggleRef(hdr) {
+  const body   = hdr.nextElementSibling;
+  const isOpen = body.classList.contains('open');
+  document.querySelectorAll('.ref-sec-body').forEach(b => b.classList.remove('open'));
+  if (!isOpen) body.classList.add('open');
+}
+
+// ── Fixture Library tab ────────────────────────────────────────────────────────
+
+function renderLibrary() {
+  const fixtures = Object.values(S.fixtures);
+
+  if (!fixtures.length) {
+    setLibStatusEmpty();
+    document.getElementById('lib-grid').innerHTML = `
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;
+        padding:48px 24px;gap:16px;text-align:center;color:var(--text-dim)">
+        <div style="font-size:40px;opacity:0.3">📋</div>
+        <div style="font-family:var(--head);font-size:16px;font-weight:700;color:var(--text)">No Fixture Data</div>
+        <div style="font-size:12px;max-width:380px;line-height:1.6">
+          Import your <b style="color:var(--amber)">Fixture Reference</b> file using the button above.
+          The file should have columns: ID · Name · Spec · Q (L/min) · P min (kPa) · FU Public · FU Private · Conn Ø (mm) · Flush · Notes
+        </div>
+        <label style="cursor:pointer;margin-top:8px">
+          <span class="btn primary" style="font-size:12px;padding:7px 18px">📂 Import Fixture Reference</span>
+          <input type="file" accept=".xlsx" style="display:none" onchange="loadFixtureXlsx(event)">
+        </label>
+      </div>`;
+    return;
+  }
+
+  setLibStatusLoaded(_libLoadedFilename || 'fixtures.xlsx');
+
+  const mode = (S.settings && S.settings.mode) || 'public';
+
+  const rows = fixtures.map(f => {
+    const fuPub = f.units != null ? f.units : '—';
+    const fuPrv = f.unitsPrivate != null ? f.unitsPrivate : fuPub;
+    const fuActive = mode === 'private' ? fuPrv : fuPub;
+    return `<tr class="lib-row" draggable="true"
+                ondragstart="libDragStart(event,'${f.id}')" ondragend="libDragEnd(event)">
+      <td style="color:var(--text-dim);font-family:var(--mono);font-size:9px;white-space:nowrap">${f.id}</td>
+      <td style="font-weight:600;color:var(--text-bright);white-space:nowrap">${f.name}</td>
+      <td style="text-align:right;font-family:var(--mono);color:${mode==='public'?'var(--amber)':'var(--text-dim)'}${mode==='public'?';font-weight:700':''}">${fuPub}</td>
+      <td style="text-align:right;font-family:var(--mono);color:${mode==='private'?'var(--amber)':'var(--text-dim)'}${mode==='private'?';font-weight:700':''}">${fuPrv}</td>
+      <td style="text-align:right;font-family:var(--mono)">${f.minPressure}</td>
+      <td style="text-align:right;font-family:var(--mono)">${f.connDia}</td>
+      <td style="text-align:right;font-family:var(--mono)">${f.flow}</td>
+      <td style="color:var(--text-dim);font-size:10px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${f.notes || ''}</td>
+      <td onclick="event.stopPropagation()" style="white-space:nowrap">
+        <div style="display:flex;align-items:center;gap:4px">
+          <button class="qty-btn" onclick="libQtyDec('${f.id}')">−</button>
+          <span id="lib-qty-${f.id}" style="font-family:var(--mono);font-size:11px;min-width:18px;text-align:center">1</span>
+          <button class="qty-btn" onclick="libQtyInc('${f.id}')">＋</button>
+          <button class="btn primary" style="font-size:9px;padding:2px 8px;margin-left:2px" onclick="libAddToNetwork('${f.id}')">Add ➔</button>
+          <button class="btn" style="font-size:9px;padding:2px 6px" onclick="editFixture('${f.id}')">✏</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('lib-grid').innerHTML = `
+    <table style="width:100%;border-collapse:collapse;font-size:11px;font-family:var(--body)">
+      <thead>
+        <tr style="border-bottom:2px solid var(--border)">
+          <th style="text-align:left;padding:5px 8px;color:var(--text-dim);font-family:var(--mono);font-size:9px;letter-spacing:1px">ID</th>
+          <th style="text-align:left;padding:5px 8px;color:var(--amber);font-family:var(--mono);font-size:9px;letter-spacing:1px">FIXTURE</th>
+          <th style="text-align:right;padding:5px 8px;font-family:var(--mono);font-size:9px;letter-spacing:1px;color:${mode==='public'?'var(--amber)':'var(--text-dim)'}">FU 公共<br>Public</th>
+          <th style="text-align:right;padding:5px 8px;font-family:var(--mono);font-size:9px;letter-spacing:1px;color:${mode==='private'?'var(--amber)':'var(--text-dim)'}">FU 私室<br>Private</th>
+          <th style="text-align:right;padding:5px 8px;color:var(--text-dim);font-family:var(--mono);font-size:9px;letter-spacing:1px;white-space:nowrap">P MIN<br>kPa</th>
+          <th style="text-align:right;padding:5px 8px;color:var(--text-dim);font-family:var(--mono);font-size:9px;letter-spacing:1px">Ø<br>mm</th>
+          <th style="text-align:right;padding:5px 8px;color:var(--text-dim);font-family:var(--mono);font-size:9px;letter-spacing:1px">Q<br>L/min</th>
+          <th style="text-align:left;padding:5px 8px;color:var(--text-dim);font-family:var(--mono);font-size:9px;letter-spacing:1px">NOTES</th>
+          <th style="padding:5px 8px;color:var(--text-dim);font-family:var(--mono);font-size:9px;letter-spacing:1px">ADD TO NETWORK</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <p style="font-size:10px;color:var(--text-dim);margin-top:8px;font-family:var(--mono)">
+      * 注: 給湯栓併用の場合は FU × ¾ — toggle per fixture node in the Properties panel after placing.
+      Active mode: <b style="color:var(--amber)">${mode === 'public' ? '公共 Public' : '私室 Private'}</b>
+    </p>`;
+
+  // Re-init qty counters
+  Object.values(S.fixtures).forEach(f => { _libQty[f.id] = _libQty[f.id] || 1; });
+}
+
+// Per-fixture qty counters in the library panel
+const _libQty = {};
+
+function libQtyInc(fixId) {
+  _libQty[fixId] = Math.min((_libQty[fixId] || 1) + 1, 99);
+  const el = document.getElementById('lib-qty-' + fixId);
+  if (el) el.textContent = _libQty[fixId];
+}
+function libQtyDec(fixId) {
+  _libQty[fixId] = Math.max((_libQty[fixId] || 1) - 1, 1);
+  const el = document.getElementById('lib-qty-' + fixId);
+  if (el) el.textContent = _libQty[fixId];
+}
+function libAddToNetwork(fixId) {
+  const f   = S.fixtures[fixId]; if (!f) return;
+  const qty = _libQty[fixId] || 1;
+  const svgEl = document.getElementById('svgc');
+  const cx  = (svgEl.clientWidth  / 2 - vt.x) / vt.scale;
+  const cy  = (svgEl.clientHeight / 2 - vt.y) / vt.scale;
+  const label = f.name.replace(/\s*[（(—–-].*/,'').trim();
+  let lastId = null;
+  // Spread nodes in a small grid: up to 6 per row, 50px apart
+  const cols = Math.min(qty, 6);
+  for (let i = 0; i < qty; i++) {
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const id  = uid();
+    S.nodes[id] = { id, type:'fixture', label,
+      x: cx - (cols - 1) * 25 + col * 50 + (Math.random() * 6 - 3),
+      y: cy + row * 50 + (Math.random() * 6 - 3),
+      elev:0, pressure:0, pump:false, pumpHead:0,
+      fixtureType: fixId, fixtureQty: 1, hotWater: false };
+    lastId = id;
+  }
+  selId = lastId;
+  switchView('network');
+  autoSizeAllEdges();
+  render();
+}
+
+let libDragFixId = null;
+function libDragStart(e, fixId) { libDragFixId = fixId; e.dataTransfer.setData('text/plain', fixId); }
+function libDragEnd(e)          { libDragFixId = null; }
+function canvasDragOver(e)      { e.preventDefault(); }
+
+function canvasDrop(e) {
+  e.preventDefault();
+  const fixId  = e.dataTransfer.getData('text/plain') || libDragFixId;
+  if (!fixId || !S.fixtures[fixId]) return;
+  const svgEl  = document.getElementById('svgc');
+  const rect   = svgEl.getBoundingClientRect();
+  const cx     = (e.clientX - rect.left - vt.x) / vt.scale;
+  const cy     = (e.clientY - rect.top  - vt.y) / vt.scale;
+  const f      = S.fixtures[fixId];
+  const id     = uid();
+  const label  = f.name.replace(/\s*[（(—–-].*/,'').trim();
+  S.nodes[id]  = { id, type:'fixture', label, x:cx, y:cy, elev:0, pressure:0,
+                   pump:false, pumpHead:0, fixtureType:fixId,
+                   fixtureQty: _libQty[fixId] || 1, hotWater: false };
+  selId = id;
+  autoSizeAllEdges();
+  render();
+}
+
+// ── Pipe Materials tab ────────────────────────────────────────────────────────
+
+function renderMaterials() {
+  const mats = Object.values(S.materials);
+  const rows = mats.map(m => {
+    const pipe = PIPES[m.chartKey] || null;
+    const sizes = pipe ? pipe.sizes.map(s => s.A).join(', ') : (Object.keys(PIPES).length === 0 ? '⚠ load reference' : '—');
+    return `<tr class="lib-row">
+      <td>
+        <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${m.color};vertical-align:middle;margin-right:6px"></span>
+        <b style="color:var(--text-bright)">${m.name}</b>
+      </td>
+      <td style="font-family:var(--mono);font-size:10px;color:var(--amber)">${m.chartKey}</td>
+      <td style="font-family:var(--mono);font-size:9px;color:var(--text-dim);white-space:nowrap">${pipe ? pipe.figNo : '—'}</td>
+      <td style="font-family:var(--mono);font-size:10px;text-align:right">${pipe ? pipe.C : '—'}</td>
+      <td style="font-family:var(--mono);font-size:9px;color:var(--text-dim)">${sizes}</td>
+      <td>
+        <button class="btn" style="font-size:9px;padding:1px 6px" onclick="editMat('${m.id}')">✏ Edit</button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('mat-grid').innerHTML = `
+    <table style="width:100%;border-collapse:collapse;font-size:11px;font-family:var(--body)">
+      <thead>
+        <tr style="border-bottom:1px solid var(--border)">
+          <th style="text-align:left;padding:5px 8px;color:var(--amber);font-family:var(--mono);font-size:9px;letter-spacing:1px">MATERIAL</th>
+          <th style="text-align:left;padding:5px 8px;color:var(--text-dim);font-family:var(--mono);font-size:9px;letter-spacing:1px">CHART KEY</th>
+          <th style="text-align:left;padding:5px 8px;color:var(--text-dim);font-family:var(--mono);font-size:9px;letter-spacing:1px">FIGURE</th>
+          <th style="text-align:right;padding:5px 8px;color:var(--text-dim);font-family:var(--mono);font-size:9px;letter-spacing:1px">C</th>
+          <th style="text-align:left;padding:5px 8px;color:var(--text-dim);font-family:var(--mono);font-size:9px;letter-spacing:1px">AVAILABLE SIZES (mm)</th>
+          <th style="padding:5px 8px"></th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+// ── View switching ─────────────────────────────────────────────────────────────
+
+function switchView(v) {
+  // Network is always visible underneath; .fsv panels float over it
+  ['reference','library','materials'].forEach(n => {
+    const el = document.getElementById('view-' + n);
+    if (el) el.classList.toggle('open', n === v);
+  });
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', ['network','reference','library','materials'][i] === v);
+  });
+  if (v === 'reference') renderReference();
+  if (v === 'library')   renderLibrary();
+  if (v === 'materials') renderMaterials();
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   §9  UI INTERACTIONS
+   ───────────────────
+   Selection, property mutations, drag/pan/connect, context menu, modals.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+// ── Project mode (public / private) ──────────────────────────────────────────
+
+function setProjectMode(mode) {
+  if (!S.settings) S.settings = {};
+  S.settings.mode = mode;
+  document.getElementById('mode-pub').classList.toggle('active', mode === 'public');
+  document.getElementById('mode-prv').classList.toggle('active', mode === 'private');
+  // Update status bar badge
+  const sb = document.getElementById('mode-badge');
+  if (sb) sb.textContent = mode === 'public' ? '公共 Public' : '私室 Private';
+  autoSizeAllEdges();
+  render();
+  if (document.getElementById('view-library').classList.contains('open')) renderLibrary();
+}
+
+// ── Selection and property updates ───────────────────────────────────────────
+
+function selectItem(id) {
+  selId = id;
+  // Close any open overlay tabs so the network is visible
+  ['reference','library','materials'].forEach(n => {
+    const el = document.getElementById('view-' + n);
+    if (el) el.classList.remove('open');
+  });
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', i === 0);
+  });
+  render();
+  // Scroll matching tree row into view
+  setTimeout(() => {
+    const el = document.querySelector(`.tn[data-nid="${id}"],.pipe-row[data-eid="${id}"]`);
+    if (el) el.scrollIntoView({ block: 'nearest' });
+  }, 30);
+}
+function selectNode(id) { selectItem(id); }
+function selectEdge(id) { selectItem(id); }
+
+// Update a node property and re-render (auto-sizes if a hydraulic property changed)
+function upN(id, k, v) {
+  if (S.nodes[id]) S.nodes[id][k] = v;
+  if (['elev','pressure','pumpHead','pump'].includes(k)) autoSizeAllEdges();
+  render();
+}
+
+// Update an edge property and re-render
+function upE(id, k, v) {
+  if (S.edges[id]) S.edges[id][k] = v;
+  if (['length','material'].includes(k)) autoSizeAllEdges();
+  render();
+}
+
+// Update fitting quantity on an edge and re-auto-size
+function upFitting(eid, fk, qty) {
+  if (S.edges[eid]) {
+    if (!S.edges[eid].fittings) S.edges[eid].fittings = {};
+    S.edges[eid].fittings[fk] = qty;
+  }
+  autoSizeAllEdges();
+  render();
+}
+
+// Change material and reset diameter to a sensible default for the new chart
+function upEMat(id, matId) {
+  if (!S.edges[id]) return;
+  S.edges[id].material = matId;
+  const mat  = S.materials[matId];
+  const pipe = mat ? PIPES[mat.chartKey] : null;
+  if (pipe) {
+    const curDia = S.edges[id].diameter;
+    const sizes  = pipe.sizes.map(s => s.A);
+    if (!sizes.includes(curDia)) S.edges[id].diameter = sizes[Math.floor(sizes.length / 2)];
+  }
+  autoSizeAllEdges();
+  render();
+}
+
+function delNode(id) {
+  delete S.nodes[id];
+  Object.keys(S.edges).forEach(eid => {
+    if (S.edges[eid].from === id || S.edges[eid].to === id) delete S.edges[eid];
+  });
+  if (selId === id) selId = null;
+  autoSizeAllEdges();
+  render();
+}
+
+function delEdge(id) {
+  delete S.edges[id];
+  if (selId === id) selId = null;
+  autoSizeAllEdges();
+  render();
+}
+
+// ── Context menu ──────────────────────────────────────────────────────────────
+
+let ctxTarget = null, ctxType = null;
+
+function ctxNode(e, id) {
+  e.preventDefault(); e.stopPropagation();
+  ctxTarget = id; ctxType = 'node';
+  const n = S.nodes[id];
+  const label = n ? n.label : 'Node';
+  const mergeBtn = document.getElementById('ctx-merge');
+  if (mergeBtn) mergeBtn.style.display = (n && n.type === 'branch') ? '' : 'none';
+  showCtx(e.clientX, e.clientY, label);
+}
+
+function ctxMerge() {
+  const id = ctxTarget; hideCtx();
+  const { adj, radj } = buildAdj();
+  const parents  = radj[id] || [];
+  const children = adj[id]  || [];
+  if (parents.length !== 1) return; // can only merge single-parent junctions
+  const parentFrom = parents[0].from;
+  // Re-wire all child edges to the parent node
+  children.forEach(({ eid }) => { if (S.edges[eid]) S.edges[eid].from = parentFrom; });
+  // Delete the junction and its inlet pipe
+  delete S.edges[parents[0].eid];
+  delete S.nodes[id];
+  if (selId === id) selId = null;
+  autoSizeAllEdges();
+  render();
+}
+
+function ctxEdge(e, id) {
+  e.preventDefault(); e.stopPropagation();
+  ctxTarget = id; ctxType = 'edge';
+  const ed = S.edges[id];
+  showCtx(e.clientX, e.clientY, ed ? `Ø${ed.diameter}mm pipe` : 'Pipe');
+}
+
+function showCtx(x, y, lbl) {
+  const m = document.getElementById('ctx-menu');
+  document.getElementById('ctx-lbl').textContent = lbl;
+  m.style.display = 'block';
+  m.style.left    = x + 'px';
+  m.style.top     = y + 'px';
+}
+
+function hideCtx()  { document.getElementById('ctx-menu').style.display = 'none'; ctxTarget = null; ctxType = null; }
+function ctxSelect(){ if (ctxTarget) selId = ctxTarget; hideCtx(); render(); }
+
+function ctxDelete() {
+  if (!ctxTarget) { hideCtx(); return; }
+  if (ctxType === 'node')  delNode(ctxTarget);
+  if (ctxType === 'edge')  delEdge(ctxTarget);
+  hideCtx();
+}
+
+// ── Canvas: drag, pan, connect tool ──────────────────────────────────────────
+
+const svg = document.getElementById('svgc');
+
+function getPos(e) {
+  const r = svg.getBoundingClientRect();
+  return { x: (e.clientX - r.left - vt.x) / vt.scale,
+           y: (e.clientY - r.top  - vt.y) / vt.scale };
+}
+
+function startDrag(e, id) {
+  e.stopPropagation();
+  if (tool === 'connect') { connStart = id; return; }
+  dragSt = { id, sx: e.clientX, sy: e.clientY,
+             ox: S.nodes[id].x, oy: S.nodes[id].y, moved: false };
+}
+
+let connLine = null; // rubber-band SVG line during connect
+
+svg.addEventListener('mousemove', e => {
+  if (dragSt) {
+    const ddx = e.clientX - dragSt.sx, ddy = e.clientY - dragSt.sy;
+    if (Math.abs(ddx) > 2 || Math.abs(ddy) > 2) dragSt.moved = true;
+    if (dragSt.moved) {
+      S.nodes[dragSt.id].x = dragSt.ox + ddx / vt.scale;
+      S.nodes[dragSt.id].y = dragSt.oy + ddy / vt.scale;
+      render();
+    }
+  }
+  if (connStart) {
+    const p = getPos(e), sn = S.nodes[connStart];
+    let cl = document.getElementById('conn-line');
+    if (!cl) { cl = document.createElementNS('http://www.w3.org/2000/svg','line'); cl.id='conn-line'; cl.setAttribute('stroke','#e0c44d'); cl.setAttribute('stroke-width','1.5'); cl.setAttribute('stroke-dasharray','4,3'); svg.querySelector('#world').appendChild(cl); }
+    cl.setAttribute('x1', sn.x); cl.setAttribute('y1', sn.y);
+    cl.setAttribute('x2', p.x);  cl.setAttribute('y2', p.y);
+    // Highlight hovered edge for snap-to-pipe feedback
+    const hit = hitTestEdge(p.x, p.y);
+    const hh  = document.getElementById('hit-highlight');
+    if (hit && hh) { hh.setAttribute('x1', S.nodes[S.edges[hit.edgeId].from].x); hh.setAttribute('y1', S.nodes[S.edges[hit.edgeId].from].y); hh.setAttribute('x2', S.nodes[S.edges[hit.edgeId].to].x); hh.setAttribute('y2', S.nodes[S.edges[hit.edgeId].to].y); hh.style.display=''; }
+    else if (hh) hh.style.display = 'none';
+  }
+  if (isPan && panSt) {
+    vt.x += e.clientX - panSt.x; vt.y += e.clientY - panSt.y;
+    panSt = { x: e.clientX, y: e.clientY };
+    renderCanvas();
+  }
+});
+
+svg.addEventListener('mouseup', e => {
+  // Finish rubber-band connect
+  const cl = document.getElementById('conn-line'); if (cl) cl.remove();
+  const hh = document.getElementById('hit-highlight'); if (hh) hh.style.display = 'none';
+
+  if (connStart) {
+    const wasDrag  = dragSt && dragSt.moved;
+    const nodeId   = dragSt ? dragSt.id : null;
+    dragSt = null;
+
+    const p       = getPos(e);
+    // Check if released on an existing node
+    let tgtNode   = null;
+    Object.values(S.nodes).forEach(n => {
+      if (n.id !== connStart && Math.sqrt((n.x-p.x)**2+(n.y-p.y)**2) * vt.scale < 20) tgtNode = n.id;
+    });
+
+    const mat  = Object.keys(S.materials)[0] || 'm_sgpw';
+    const pipe = PIPES[S.materials[mat]?.chartKey || 'sgpw'];
+
+    if (tgtNode) {
+      // Released on a node: create edge between connStart and tgtNode
+      const csn = S.nodes[connStart], ttn = S.nodes[tgtNode];
+      let fromId = connStart, toId = tgtNode;
+      // Enforce direction: fixture always downstream (toId)
+      if (csn.type === 'fixture' && ttn.type !== 'fixture') { fromId = tgtNode; toId = connStart; }
+      else if (csn.type !== 'fixture' && ttn.type === 'fixture') { fromId = connStart; toId = tgtNode; }
+      else if (csn.type === 'source') { fromId = connStart; toId = tgtNode; }
+      else if (ttn.type === 'source') { fromId = tgtNode;   toId = connStart; }
+      const estLen = Math.sqrt((csn.x-ttn.x)**2+(csn.y-ttn.y)**2) / 50 || 3;
+      addEdge(fromId, toId, mat, pipe ? pipe.sizes[2].A : 25, +estLen.toFixed(1));
+    } else {
+      // Released on canvas: check for pipe snap
+      const hit = hitTestEdge(p.x, p.y);
+      if (hit) {
+        const hitEdge  = S.edges[hit.edgeId];
+        const fromNode = hitEdge ? S.nodes[hitEdge.from] : null;
+        const srcNode  = S.nodes[connStart];
+        const eMat     = hitEdge?.material || mat;
+        const ePipe    = PIPES[S.materials[eMat]?.chartKey || 'sgpw'];
+        const distToFrom = fromNode
+          ? Math.sqrt((hit.cx - fromNode.x)**2 + (hit.cy - fromNode.y)**2) * vt.scale
+          : Infinity;
+
+        if (distToFrom < 24) {
+          // Snap to the pipe's from-node instead of splitting
+          let fromId = hitEdge.from, toId = connStart;
+          if (srcNode && srcNode.type === 'fixture') { fromId = hitEdge.from; toId = connStart; }
+          else { fromId = connStart; toId = hitEdge.from; }
+          const estLen = Math.sqrt((srcNode.x - fromNode.x)**2 + (srcNode.y - fromNode.y)**2) / 50 || 2;
+          addEdge(fromId, toId, eMat, ePipe ? ePipe.sizes[2].A : 25, +estLen.toFixed(1));
+        } else {
+          // Split the pipe and insert a tap junction
+          const jId    = splitEdge(hit.edgeId, 'Tap', hit.cx, hit.cy);
+          const estLen = Math.sqrt((srcNode.x - hit.cx)**2 + (srcNode.y - hit.cy)**2) / 50 || 2;
+          const isFixture = srcNode && srcNode.type === 'fixture';
+          const fromId    = isFixture ? jId       : connStart;
+          const toId      = isFixture ? connStart : jId;
+          addEdge(fromId, toId, eMat, ePipe ? ePipe.sizes[2].A : 25, +estLen.toFixed(1));
+        }
+      }
+    }
+    connStart = null;
+    autoSizeAllEdges();
+    render();
+    return;
+  }
+
+  // Finish node drag or select
+  if (dragSt) {
+    if (!dragSt.moved) selectItem(dragSt.id);
+    dragSt = null;
+  }
+  isPan = false;
+});
+
+svg.addEventListener('mousedown', e => {
+  if (e.target === svg || e.target.tagName === 'svg') {
+    if (tool === 'select') { isPan = true; panSt = { x: e.clientX, y: e.clientY }; }
+    else if (tool === 'connect') { connStart = null; }
+  }
+  hideCtx();
+});
+
+svg.addEventListener('click', e => {
+  if (e.target === svg || e.target.tagName === 'svg') { selId = null; render(); }
+});
+
+svg.addEventListener('dblclick', e => {
+  if (e.target === svg || e.target.tagName === 'svg' || e.target.tagName === 'g') {
+    const p = getPos(e);
+    quickAddBranchAt(p.x, p.y);
+  }
+});
+
+
+
+svg.addEventListener('wheel', e => {
+  e.preventDefault();
+  const f    = e.deltaY < 0 ? 1.1 : 0.9;
+  const r    = svg.getBoundingClientRect();
+  const cx   = e.clientX - r.left, cy = e.clientY - r.top;
+  vt.x = cx - f * (cx - vt.x);
+  vt.y = cy - f * (cy - vt.y);
+  vt.scale *= f;
+  renderCanvas();
+}, { passive: false });
+
+// ── Canvas tool helpers ───────────────────────────────────────────────────────
+
+// Split an edge at point (jx,jy), inserting a new 'branch' junction node.
+// Proportionally splits the pipe length; elevation linearly interpolated.
+// Returns the new junction node id.
+function splitEdge(edgeId, junctionLabel, jx, jy) {
+  const e = S.edges[edgeId]; if (!e) return null;
+  const fromId   = e.from, toId = e.to;
+  const fromNode = S.nodes[fromId];
+  const dx = jx - fromNode.x, dy = jy - fromNode.y;
+  const totalDist = Math.sqrt((S.nodes[toId].x - fromNode.x)**2 + (S.nodes[toId].y - fromNode.y)**2);
+  const frac      = Math.sqrt(dx*dx + dy*dy) / totalDist;
+  const origLen   = e.length || 5;
+  const len1      = Math.max(0.5, +(origLen * frac).toFixed(1));
+  const len2      = Math.max(0.5, +(origLen * (1 - frac)).toFixed(1));
+  const jElev     = +((fromNode.elev || 0) + frac * ((S.nodes[toId].elev || 0) - (fromNode.elev || 0))).toFixed(2);
+  const jId       = uid();
+  S.nodes[jId]    = { id:jId, type:'branch', label:junctionLabel, x:jx, y:jy, elev:jElev,
+                      pressure:0, pump:false, pumpHead:0 };
+  const mat = e.material, dia = e.diameter, fittings = e.fittings || {};
+  delete S.edges[edgeId];
+  addEdge(fromId, jId, mat, dia, len1);
+  S.edges[Object.keys(S.edges)[Object.keys(S.edges).length - 1]].fittings = { ...fittings };
+  addEdge(jId, toId, mat, dia, len2);
+  return jId;
+}
+
+// Find the edge closest to point (px,py) within threshold pixels.
+// Returns { edgeId, cx, cy, dist } or null.
+function hitTestEdge(px, py, threshold = 12) {
+  let best = null;
+  Object.values(S.edges).forEach(e => {
+    const fn = S.nodes[e.from], tn = S.nodes[e.to]; if (!fn || !tn) return;
+    const dx = tn.x - fn.x, dy = tn.y - fn.y;
+    const lenSq = dx*dx + dy*dy; if (lenSq === 0) return;
+    const t    = Math.max(0, Math.min(1, ((px - fn.x)*dx + (py - fn.y)*dy) / lenSq));
+    const cx   = fn.x + t * dx, cy = fn.y + t * dy;
+    const dist = Math.sqrt((px - cx)**2 + (py - cy)**2);
+    if (dist < threshold && (!best || dist < best.dist)) best = { edgeId:e.id, cx, cy, dist };
+  });
+  return best;
+}
+
+// ── Tooltips ──────────────────────────────────────────────────────────────────
+
+function showNTip(e, id) {
+  const n = S.nodes[id];
+  const { adj } = buildAdj();
+  const { units, hasValve } = downstreamUnits(id, adj);
+  const Q = simFlow(units, hasValve);
+  const t = document.getElementById('tip');
+  t.innerHTML = `<b>${n.label}</b> [${n.type}]<br>↓ ${units.toFixed(1)}u · Q=${Q.toFixed(1)}L/m · Z=${n.elev || 0}m`;
+  t.className = 'tip show';
+  t.style.left = (e.clientX + 12) + 'px';
+  t.style.top  = (e.clientY - 8)  + 'px';
+}
+
+function showETip(e, id) {
+  const edge     = S.edges[id];
+  const mat      = S.materials[edge.material];
+  const chartKey = mat ? mat.chartKey : 'sgpw';
+  const pipe     = PIPES[chartKey];
+  const C        = pipe ? pipe.C : 130;
+  const { adj }  = buildAdj();
+  const { units, hasValve } = downstreamUnits(edge.to, adj);
+  const Q  = simFlow(units, hasValve);
+  const innerDiaTip = getInnerDia(pipe, edge.diameter);
+  const R  = R_fromHW(C, innerDiaTip, Q);
+  const v  = velocity(Q, innerDiaTip);
+  const eq = calcEqLen(edge);
+  const t  = document.getElementById('tip');
+  t.innerHTML = `<b>Ø${edge.diameter}A</b> ${mat ? mat.name : '?'}<br>Q=${Q.toFixed(1)}L/m · v=${v.toFixed(2)}m/s · R=${R.toFixed(3)}kPa/m<br>L=${edge.length}m + ${eq.toFixed(2)}m eq`;
+  t.className = 'tip show';
+  t.style.left = (e.clientX + 12) + 'px';
+  t.style.top  = (e.clientY - 8)  + 'px';
+}
+
+function hideTip() { document.getElementById('tip').className = 'tip'; }
+
+// ── Tool buttons, zoom, fit ───────────────────────────────────────────────────
+
+function setTool(t) {
+  tool = t;
+  document.querySelectorAll('.cb').forEach((b, i) => {
+    b.classList.toggle('active', (i === 0 && t === 'select') || (i === 1 && t === 'connect'));
+  });
+}
+
+function zoom(f) {
+  const s = document.getElementById('svgc');
+  const cx = s.clientWidth / 2, cy = s.clientHeight / 2;
+  vt.x = cx - f * (cx - vt.x);
+  vt.y = cy - f * (cy - vt.y);
+  vt.scale *= f;
+  renderCanvas();
+}
+
+function fitView() {
+  const ns = Object.values(S.nodes); if (!ns.length) return;
+  const xs = ns.map(n => n.x), ys = ns.map(n => n.y);
+  const svgEl = document.getElementById('svgc');
+  const W = svgEl.clientWidth, H = svgEl.clientHeight;
+  const sx = W / (Math.max(...xs) - Math.min(...xs) + 80);
+  const sy = H / (Math.max(...ys) - Math.min(...ys) + 80);
+  vt.scale = Math.min(sx, sy, 2);
+  vt.x = W / 2 - vt.scale * (Math.max(...xs) + Math.min(...xs)) / 2;
+  vt.y = H / 2 - vt.scale * (Math.max(...ys) + Math.min(...ys)) / 2;
+  renderCanvas();
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+  §10  MODALS
+   ──────────
+   Add Node, Add/Edit Fixture Type, Add/Edit Pipe Material dialogs.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+let _addNodeAt = null;
+function closeModal(id) { document.getElementById(id).classList.remove('open'); _addNodeAt = null; }
+
+let editFixId = null, editMatId = null;
+
+function addNodePrompt() {
+  const fo = Object.values(S.fixtures).map(f => `<option value="${f.id}">${f.name}</option>`).join('');
+  document.getElementById('mn-ftype').innerHTML = fo;
+  document.getElementById('mn-type').value = 'fixture';
+  onMTChange();
+  document.getElementById('m-add').classList.add('open');
+}
+
+function onMTChange() {
+  const t = document.getElementById('mn-type').value;
+  document.getElementById('mn-fix-w').style.display  = t === 'fixture' ? '' : 'none';
+  document.getElementById('mn-pres-w').style.display  = t === 'source'  ? '' : 'none';
+}
+
+function quickAddBranch() {
+  const svgEl = document.getElementById('svgc');
+  const cx = (svgEl.clientWidth  / 2 - vt.x) / vt.scale + Math.random() * 40 - 20;
+  const cy = (svgEl.clientHeight / 2 - vt.y) / vt.scale + Math.random() * 40 - 20;
+  quickAddBranchAt(cx, cy);
+}
+
+function quickAddBranchAt(x, y) {
+  const n = Object.values(S.nodes).filter(n => n.type === 'branch').length;
+  const label = 'Junction ' + (n + 1);
+  const id = addNode('branch', label, x, y, 0, 0, false, 0);
+  selId = id;
+  autoSizeAllEdges();
+  render();
+  // Scroll tree to the new node
+  setTimeout(() => {
+    const el = document.querySelector('.tn[data-nid="' + id + '"]');
+    if (el) el.scrollIntoView({ block: 'nearest' });
+  }, 40);
+}
+
+function confirmAddNode() {
+  const t     = document.getElementById('mn-type').value;
+  const label = document.getElementById('mn-lbl').value || (t === 'source' ? 'Source' : t === 'branch' ? 'Junction' : 'Fixture');
+  const svgEl = document.getElementById('svgc');
+  let x, y;
+  if (_addNodeAt) {
+    x = _addNodeAt.x + Math.random() * 10 - 5;
+    y = _addNodeAt.y + Math.random() * 10 - 5;
+    _addNodeAt = null;
+  } else {
+    x = (svgEl.clientWidth  / 2 - vt.x) / vt.scale + Math.random() * 60 - 30;
+    y = (svgEl.clientHeight / 2 - vt.y) / vt.scale + Math.random() * 60 - 30;
+  }
+  const id    = addNode(t, label, x, y,
+    +document.getElementById('mn-z').value || 0,
+    +document.getElementById('mn-pres').value || 300,
+    false, 0,
+    document.getElementById('mn-ftype').value, 1);
+  selId = id; closeModal('m-add'); autoSizeAllEdges(); render();
+}
+
+function addFixturePrompt() {
+  editFixId = null;
+  document.getElementById('mfix-title').textContent = 'Add Fixture Type';
+  document.getElementById('mf-name').value      = '';
+  document.getElementById('mf-units').value     = '2';
+  document.getElementById('mf-units-prv').value = '';
+  document.getElementById('mf-pres').value      = '30';
+  document.getElementById('mf-conn').value      = '13';
+  document.getElementById('mf-flow').value      = '10';
+  document.getElementById('mf-notes').value     = '';
+  document.getElementById('m-fix').classList.add('open');
+}
+
+function editFixture(id) {
+  const f = S.fixtures[id];
+  editFixId = id;
+  document.getElementById('mfix-title').textContent    = 'Edit: ' + f.name;
+  document.getElementById('mf-name').value             = f.name;
+  document.getElementById('mf-units').value            = f.units;
+  document.getElementById('mf-units-prv').value        = f.unitsPrivate != null ? f.unitsPrivate : '';
+  document.getElementById('mf-pres').value             = f.minPressure;
+  document.getElementById('mf-conn').value             = f.connDia;
+  document.getElementById('mf-flow').value             = f.flow;
+  document.getElementById('mf-notes').value            = f.notes || '';
+  document.getElementById('m-fix').classList.add('open');
+}
+
+function confirmFixture() {
+  const id  = editFixId || 'fix_' + Date.now();
+  const prvRaw = document.getElementById('mf-units-prv').value;
+  S.fixtures[id] = {
+    id,
+    name:         document.getElementById('mf-name').value  || 'Custom',
+    units:        +document.getElementById('mf-units').value || 1,
+    unitsPrivate: prvRaw !== '' ? +prvRaw : undefined,
+    minPressure:  +document.getElementById('mf-pres').value  || 30,
+    connDia:      +document.getElementById('mf-conn').value  || 13,
+    flush:        S.fixtures[id]?.flush || 'none',  // preserve existing flush from xlsx
+    flow:         +document.getElementById('mf-flow').value  || 10,
+    notes:        document.getElementById('mf-notes').value,
+  };
+  closeModal('m-fix');
+  render();
+  renderLibrary();
+}
+
+function addMatPrompt() {
+  editMatId = null;
+  document.getElementById('mmat-title').textContent = 'Add Pipe Material';
+  document.getElementById('mm-name').value  = '';
+  document.getElementById('mm-color').value = '#4d9de0';
+  if (Object.keys(PIPES).length > 0) rebuildChartKeySelect(document.getElementById('mm-chart'));
+  document.getElementById('mm-chart').value = 'sgpw';
+  document.getElementById('m-mat').classList.add('open');
+}
+
+function editMat(id) {
+  const m = S.materials[id];
+  editMatId = id;
+  document.getElementById('mmat-title').textContent = 'Edit: ' + m.name;
+  document.getElementById('mm-name').value  = m.name;
+  document.getElementById('mm-chart').value = m.chartKey || 'sgpw';
+  document.getElementById('mm-color').value = m.color;
+  document.getElementById('m-mat').classList.add('open');
+}
+
+function confirmMat() {
+  const id = editMatId || 'mat_' + Date.now();
+  S.materials[id] = {
+    id,
+    name:     document.getElementById('mm-name').value  || 'Custom',
+    chartKey: document.getElementById('mm-chart').value,
+    color:    document.getElementById('mm-color').value,
+  };
+  closeModal('m-mat');
+  render();
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+  §11  FILE I/O
+   ─────────────
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+function saveProject() {
+  const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+  const a    = document.createElement('a');
+  a.href     = URL.createObjectURL(blob);
+  a.download = 'hydrocalc_project.json';
+  a.click();
+}
+
+function loadFile() { document.getElementById('file-input').click(); }
+
+function loadProject(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    try { S = JSON.parse(ev.target.result); selId = null; render(); }
+    catch { alert('Invalid file'); }
+  };
+  r.readAsText(f);
+}
+
+function exportCSV() {
+  const res  = calcAllSegments();
+  const hdrs = ['#','From','To','ChartKey','Diameter_mm','L_actual_m','L_fittings_equiv_m',
+                'L_total_m','dZ_m','Load_Units','Q_Lpm','R_allow_kPam','R_actual_kPam',
+                'Velocity_ms','Recommended_Dia','Status'];
+  const rows = res.map((r, i) => [
+    i+1, r.from, r.to, r.chartKey, r.dia, r.L_act, r.L_bend, r.L_tot,
+    r.dZ, r.units, r.Q, r.R_allow, r.R_act, r.v, r.rec || '—', r.ok ? 'OK' : 'CHECK'
+  ]);
+  const csv  = [hdrs, ...rows].map(r => r.join(',')).join('\n');
+  const a    = document.createElement('a');
+  a.href     = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = 'pipe_sizing.csv';
+  a.click();
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+  §12  INIT
+   ─────────
+   Load default fixture types and materials into S, build a demo network,
+   run the auto-sizer, and paint the initial UI.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+function init() {
+  // Fixtures start empty — user must import a fixture reference file via the Fixture Library tab
+  S.fixtures = {};
+
+  // Populate materials
+  DEF_MATERIALS.forEach(m => { S.materials[m.id] = { ...m }; });
+
+  // Demo network
+  const src = addNode('source',  'Water Main', 80,  160, 0,   300, false, 0);
+  const b1  = addNode('branch',  'Riser A',    230,  80, 3,   0,   false, 0);
+  const b2  = addNode('branch',  'Riser B',    230, 240, 0,   0,   false, 0);
+  const f1  = addNode('fixture', 'WC-01',      370,  40, 3.5, 0,   false, 0, 'wc_valve',  1);
+  const f2  = addNode('fixture', 'Washbasin',  370, 120, 3.5, 0,   false, 0, 'washbasin', 1);
+  const f3  = addNode('fixture', 'Kitchen',    370, 240, 0,   0,   false, 0, 'kitchen',   1);
+  const f4  = addNode('fixture', 'WH 7-16号', 370, 300, 0,   0,   false, 0, 'wh_m',      1);
+
+  addEdge(src, b1,  'm_sgpw', 40, 8);
+  addEdge(b1,  f1,  'm_sgpw', 25, 4);
+  addEdge(b1,  f2,  'm_sgpw', 20, 3);
+  addEdge(src, b2,  'm_sgpw', 40, 12);
+  addEdge(b2,  f3,  'm_sgpw', 20, 5);
+  addEdge(b2,  f4,  'm_sgpw', 20, 3);
+
+  // Add demo fittings to the first two edges
+  const eids = Object.keys(S.edges);
+  if (S.edges[eids[0]]) S.edges[eids[0]].fittings = { elbow90: 2, tee_branch: 1 };
+  if (S.edges[eids[1]]) S.edges[eids[1]].fittings = { elbow90: 1, elbow45:    1 };
+
+  autoSizeAllEdges();
+  render();
+  setTimeout(recalcFsvTop, 0); // after layout paint
+}
+
+window.addEventListener('resize', () => { renderCanvas(); recalcFsvTop(); });
+
+function recalcFsvTop() {
+  const topbar = document.getElementById('topbar');
+  const top    = topbar ? topbar.offsetHeight : 48;
+  document.querySelectorAll('.fsv').forEach(el => el.style.top = top + 'px');
+}
+
+init();
+
+</script>
+</body>
+</html>
