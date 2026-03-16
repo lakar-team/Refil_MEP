@@ -1,14 +1,29 @@
-# Refil MEP
+# 🏗️ REFIL_MEP: ENGINEERING UTILITY SUITE
 
-A collection of building energy and engineering calculation tools designed to streamline JIS data integration and architectural planning.
+![Version](https://img.shields.io/badge/Version-1.0.0--STABLE-blue)
+![Std](https://img.shields.io/badge/Standards-JIS_Compliance-red)
+![Stack](https://img.shields.io/badge/Stack-HTML5_%2F_Vanilla_JS-yellow)
 
-## Included Tools
-- **AC Pipe Length Calculator**: Fig 5-26(a/b) Piping correction tool for Cooling and Heating.
-- **Outdoor Condition Optimizer**: Tool for environmental data synthesis.
-- **Ventilation Calculator**: Precision calculations for building ventilation requirements.
+**Refil_MEP** is a professional-grade engineering utility suite designed for **MEP (Mechanical, Electrical, and Plumbing)** architectural planning. It streamlines complex calculations and ensures compliance with **JIS (Japanese Industrial Standards)**.
 
-## Purpose
-To leverage automation in MEP (Mechanical, Electrical, and Plumbing) design, reducing errors in complex calculations and improving architectural efficiency.
+## 🛠️ Specialized Utilities
 
-## Usage
-Open any of the HTML files in a web browser to use the specific utility.
+- ❄️ **AC Pipe Length Calculator**: Precise calculation of refrigerant piping requirements for HVAC systems.
+- 💨 **Ventilation Analyzer**: Automated calculation of air exchange rates and ducting requirements.
+- 🌡️ **Outdoor Condition Engine**: Analyzes environmental data to inform building climate control strategies.
+- 📊 **JIS Data Integrator**: Direct integration of Japanese Industrial Standards for accurate structural and mechanical planning.
+
+## ✨ Key Features
+
+- **No-Build Architecture**: Lightweight, vanilla JavaScript implementation for instant loading and maximum compatibility.
+- **Precision First**: Engineered for accuracy in high-stakes architectural environments.
+- **Unified Interface**: A clean, task-focused UI designed for engineering professionals.
+
+## 🚀 Technical Overview
+
+- **Frontend**: HTML5 / CSS3 / Vanilla JavaScript ES6+
+- **Data Standards**: JIS (Japanese Industrial Standards) compatible
+- **Deployment**: Optimized for standard static hosting or local offline use.
+
+---
+&copy; 2026 Lakar Lab / Advanced Agency Framework
